@@ -266,4 +266,4 @@ $("installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.pro
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 loadStores();
 initMap();
-refreshCounts().then(()=>{renderList();if(stores.length){renderMap();const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;$("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0}});
+refreshCounts().then(()=>{renderList();if(stores.length){renderMap();const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;$("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;if(valid>0)findNearbyStores()}});

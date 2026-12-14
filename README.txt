@@ -1,4 +1,4 @@
-TOKOSURVEY v1.7 — EXCEL-FIRST ANDROID PWA
+TOKOSURVEY v1.8 — EXCEL-FIRST ANDROID PWA
 ==========================================
 
 PERUBAHAN UTAMA v1.1
@@ -10,7 +10,7 @@ PERUBAHAN UTAMA v1.1
 - Peta interaktif dengan pengelompokan pin.
 - Data toko dipertahankan setelah browser ditutup; foto disimpan di IndexedDB.
 - Kamera dan galeri dapat digunakan setelah memilih toko; GPS opsional dan tidak ada batas jarak.
-- Pilih nama foto: KODE.jpg, KODE_X.jpg, KODE_C.jpg, KODE_F.jpg, atau KODE_FF.jpg; nomor otomatis ditambahkan untuk mencegah nama sama.
+- Pilih nama foto tanpa garis bawah: KODE.jpg, KODEX.jpg, KODEC.jpg, KODEF.jpg, atau KODEFF.jpg; nomor tanpa garis bawah otomatis ditambahkan untuk mencegah nama sama.
 - Ekspor ZIP foto dan CSV rekap.
 - Cadangan lengkap ZIP berisi daftar toko, foto, dan metadata GPS; pemulihan menggabungkan data tanpa menggandakan foto yang sama.
 - Cari toko berdasarkan posisi GPS perangkat, pilih radius 5–100 km, dan urutkan toko dari yang paling dekat.

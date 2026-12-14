@@ -152,7 +152,7 @@ async function handlePhotos(files){
   const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;const usedNames=new Set(existing.map(p=>p.filename.toLowerCase()));const mode=$("photoNameMode").value;
   for(const f of files){
     if(!f.type.startsWith("image/"))continue;
-    const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const stem=mode==="plain"?prefix:`${prefix}_${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}_${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
+    const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const stem=mode==="plain"?prefix:`${prefix}${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
     const distance=gps&&s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;
     await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,nameMode:mode,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString()});
     seq++;saved++;

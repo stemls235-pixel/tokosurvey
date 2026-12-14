@@ -20,7 +20,7 @@
 <main>
   <section class="hero">
     <div><span class="eyebrow">SURVEI LAPANGAN</span><h1>Upload Excel.<br><em>Langsung survei.</em></h1>
-    <p>Koordinat dari kolom GPS otomatis menjadi pin peta dan file KML/KMZ. Pilih toko, cek radius 50 meter, lalu ambil foto dengan nama otomatis.</p></div>
+    <p>Koordinat dari kolom GPS otomatis menjadi pin peta dan file KML/KMZ. Cari toko dari posisi kamu, cek radius 50 meter, lalu ambil foto dengan nama otomatis.</p></div>
     <div class="heroicon">⌖</div>
   </section>
 
@@ -48,7 +48,9 @@
   </section>
 
   <section class="panel">
-    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 02</span><h2>Daftar toko</h2></div><span id="listCount" class="pill">0 toko</span></div>
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 02</span><h2>Daftar toko sekitar saya</h2></div><span id="listCount" class="pill">0 toko</span></div>
+    <div class="nearbytools"><label for="nearbyRadius">Radius pencarian</label><select id="nearbyRadius" class="radiusselect"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="100">100 km</option></select><button id="nearbyBtn" class="primarybtn">⌖ Cari toko di sekitar saya</button><button id="allStoresBtn" class="secondary" hidden>Tampilkan semua toko</button></div>
+    <div id="nearbyStatus" class="muted status" aria-live="polite">Tekan “Cari toko di sekitar saya” untuk mengurutkan toko berdasarkan jarak GPS kamu.</div>
     <input id="searchBox" class="search" placeholder="Cari nama toko atau kode customer…">
     <div id="storeList" class="storelist"><div class="empty">Upload Excel untuk mulai.</div></div>
   </section>
@@ -74,7 +76,7 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.2 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.3 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

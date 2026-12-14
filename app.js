@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
-let stores = [], selectedId = null, gps = null, gpsAllowed = false, map = null, markerLayer = null, markers = new Map(), deferredInstall = null;
+let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null;
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -67,8 +67,8 @@ function initMap(){
 }
 function renderMap(){
   if(!map||!markerLayer)return;
-  markerLayer.clearLayers();markers.clear();
-  const valid=stores.filter(s=>s.lat!==null&&s.lng!==null);
+  markerLayer.clearLayers();markers.clear();userMarker=null;
+  const valid=getVisibleGeoStores();
   for(const s of valid){
     const color=s.photos>0?"#278c68":"#2379a5";
     const marker=L.circleMarker([s.lat,s.lng],{radius:7,color:"#fff",weight:1.5,fillColor:color,fillOpacity:.95});
@@ -76,25 +76,47 @@ function renderMap(){
     marker.on("click",()=>{});
     markerLayer.addLayer(marker);markers.set(s.id,marker);
   }
-  if(valid.length){const bounds=L.latLngBounds(valid.map(s=>[s.lat,s.lng]));map.fitBounds(bounds.pad(.06),{maxZoom:14})}
+  const boundsPoints=valid.map(s=>[s.lat,s.lng]);
+  if(userLocation){userMarker=L.circleMarker([userLocation.lat,userLocation.lng],{radius:9,color:"#fff",weight:2,fillColor:"#e45e48",fillOpacity:1});userMarker.bindTooltip("Posisi saya");markerLayer.addLayer(userMarker);boundsPoints.push([userLocation.lat,userLocation.lng])}
+  if(boundsPoints.length){const bounds=L.latLngBounds(boundsPoints);map.fitBounds(bounds.pad(.06),{maxZoom:14})}
 }
 window.pickStoreFromMap=(encoded)=>{const id=decodeURIComponent(encoded);selectStore(id,true)}
+function getNearbyStores(){
+  if(!userLocation)return[];
+  const radius=Number($("nearbyRadius").value)*1000;
+  return stores.filter(s=>s.lat!==null&&s.lng!==null).map(s=>({...s,distanceFromUser:distanceMeters(userLocation.lat,userLocation.lng,s.lat,s.lng)})).filter(s=>s.distanceFromUser<=radius).sort((a,b)=>a.distanceFromUser-b.distanceFromUser);
+}
+function getVisibleGeoStores(){return nearbyActive?getNearbyStores():stores.filter(s=>s.lat!==null&&s.lng!==null)}
+function formatDistance(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} km`}
 function renderList(){
-  const q=norm($("searchBox").value);const arr=stores.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q)||norm(s.address).includes(q));
+  const q=norm($("searchBox").value);const source=nearbyActive?getNearbyStores():stores;const arr=source.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q)||norm(s.address).includes(q));
   const el=$("storeList");el.innerHTML="";
-  if(!arr.length){el.innerHTML='<div class="empty">Tidak ada toko yang cocok.</div>';return}
+  $("listCount").textContent=nearbyActive?`${arr.length} toko sekitar`:`${arr.length} toko`;
+  if(!arr.length){el.innerHTML=nearbyActive?(q?'<div class="empty">Tidak ada toko yang cocok dengan pencarian dalam radius ini.</div>':'<div class="empty">Belum ada toko dengan koordinat valid dalam radius ini. Perbesar radius pencarian.</div>'):'<div class="empty">Tidak ada toko yang cocok.</div>';return}
   arr.forEach(s=>{
     const b=document.createElement("button");b.className="storeitem"+(selectedId===s.id?" active":"");
-    b.innerHTML=`<span class="statusdot ${s.photos?'done':''}"></span><span class="storetext"><b></b><small></small></span><span class="count">${s.photos} foto ›</span>`;
-    b.querySelector("b").textContent=s.name;b.querySelector("small").textContent=`${s.code||"Kode belum ada"} · ${s.lat!==null&&s.lng!==null?"GPS tersedia":"GPS tidak tersedia"}`;
+    b.innerHTML=`<span class="statusdot ${s.photos?'done':''}"></span><span class="storetext"><b></b><small></small></span><span class="count">${nearbyActive?formatDistance(s.distanceFromUser):`${s.photos} foto`} ›</span>`;
+    b.querySelector("b").textContent=s.name;b.querySelector("small").textContent=nearbyActive?`${s.code||"Kode belum ada"} · ${[s.address,s.district].filter(Boolean).join(" · ")||"Alamat tidak tersedia"}`:`${s.code||"Kode belum ada"} · ${s.lat!==null&&s.lng!==null?"GPS tersedia":"GPS tidak tersedia"}`;
     b.onclick=()=>selectStore(s.id,false);el.appendChild(b);
   });
 }
+function findNearbyStores(){
+  if(!stores.length){toast("Upload Excel daftar toko terlebih dahulu.");return}
+  if(!navigator.geolocation){$("nearbyStatus").textContent="Browser ini tidak mendukung GPS.";return}
+  $("nearbyBtn").disabled=true;$("nearbyStatus").textContent="Membaca posisi GPS perangkat…";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userLocation={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,time:Date.now()};nearbyActive=true;
+    $("nearbyBtn").disabled=false;$("nearbyBtn").textContent="⌖ Perbarui posisi saya";$("allStoresBtn").hidden=false;
+    const matches=getNearbyStores();$("nearbyStatus").textContent=`Lokasi ditemukan (akurasi ±${Math.round(userLocation.accuracy)} m). ${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;
+    renderList();renderMap();if(userLocation&&map)map.setView([userLocation.lat,userLocation.lng],Math.min(map.getZoom(),13));
+  },err=>{$("nearbyBtn").disabled=false;$("nearbyStatus").textContent=`GPS tidak berhasil dibaca: ${err.message}. Pastikan izin lokasi aktif lalu coba lagi.`},{enableHighAccuracy:true,timeout:30000,maximumAge:30000});
+}
+function showAllStores(){nearbyActive=false;userLocation=null;$("nearbyBtn").textContent="⌖ Cari toko di sekitar saya";$("allStoresBtn").hidden=true;$("nearbyStatus").textContent="Daftar menampilkan semua toko. Tekan pencarian GPS untuk mengurutkan toko dari lokasi kamu.";renderList();renderMap()}
 async function refreshCounts(){
   const photos=await allPhotos();
   for(const s of stores)s.photos=photos.filter(p=>p.storeId===s.id).length;
   saveStores();
-  $("totalCount").textContent=stores.length;$("doneCount").textContent=stores.filter(s=>s.photos>0).length;$("todoCount").textContent=stores.filter(s=>s.photos===0).length;$("listCount").textContent=stores.length+" toko";
+  $("totalCount").textContent=stores.length;$("doneCount").textContent=stores.filter(s=>s.photos>0).length;$("todoCount").textContent=stores.filter(s=>s.photos===0).length;
 }
 async function selectStore(id,fromMap=false){
   selectedId=id;gps=null;gpsAllowed=false;const s=stores.find(x=>x.id===id);if(!s)return;
@@ -230,6 +252,8 @@ async function restoreAll(file){
 }
 $("excelFile").addEventListener("change",async e=>{try{if(e.target.files[0])await importExcel(e.target.files[0])}catch(err){toast(err.message)}e.target.value=""});
 $("searchBox").addEventListener("input",renderList);
+$("nearbyBtn").onclick=findNearbyStores;$("allStoresBtn").onclick=showAllStores;
+$("nearbyRadius").addEventListener("change",()=>{if(nearbyActive){const matches=getNearbyStores();$("nearbyStatus").textContent=`${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;renderList();renderMap()}});
 $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
 $("cameraInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("galleryInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});

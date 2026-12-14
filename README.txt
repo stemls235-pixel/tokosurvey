@@ -1,4 +1,4 @@
-TOKOSURVEY v1.4 — EXCEL-FIRST ANDROID PWA
+TOKOSURVEY v1.5 — EXCEL-FIRST ANDROID PWA
 ==========================================
 
 PERUBAHAN UTAMA v1.1
@@ -9,7 +9,7 @@ PERUBAHAN UTAMA v1.1
 - KML dan KMZ dapat diunduh dari data yang sama.
 - Peta interaktif dengan pengelompokan pin.
 - Data toko dipertahankan setelah browser ditutup; foto disimpan di IndexedDB.
-- GPS: jarak dari pin maksimal 50 m dan akurasi GPS perangkat maksimal 50 m.
+- Kamera dan galeri dapat digunakan setelah memilih toko; GPS opsional dan tidak ada batas jarak.
 - Ambil banyak foto per toko, nama otomatis KODE_01.jpg, KODE_02.jpg, dst.
 - Ekspor ZIP foto dan CSV rekap.
 - Cadangan lengkap ZIP berisi daftar toko, foto, dan metadata GPS; pemulihan menggabungkan data tanpa menggandakan foto yang sama.
@@ -33,5 +33,5 @@ PENTING
 - Posisi GPS hanya digunakan di perangkat untuk menghitung jarak toko dan tidak disimpan pada server aplikasi.
 - Tidak ada sinkronisasi cloud/multi-perangkat pada versi ini. Hosting berbayar hanya diperlukan jika memilih paket berbayar sendiri atau menambah backend sinkronisasi; fitur inti dapat dipakai dari hosting statis gratis.
 - KML/KMZ berisi seluruh pin yang koordinatnya valid. Aplikasi tidak melakukan geocoding nama/alamat karena workbook BLMCEK sudah memiliki GPS.
-- Validasi GPS browser bergantung pada sensor dan izin perangkat. Jika akurasi lebih buruk dari 50 m, aplikasi meminta pengguna mencoba lagi.
+- GPS hanya dicatat bila tersedia; foto tidak memerlukan izin GPS atau pemeriksaan jarak.
 - Versi ini adalah MVP untuk uji lapangan; uji dahulu di beberapa toko sebelum dipakai untuk seluruh batch.

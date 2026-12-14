@@ -56,15 +56,15 @@
   </section>
 
   <section id="selectedPanel" class="panel selectedpanel" hidden>
-    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 03</span><h2>Survei toko terpilih</h2></div><span id="gpsBadge" class="pill neutral">GPS belum dicek</span></div>
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 03</span><h2>Survei toko terpilih</h2></div><span id="gpsBadge" class="pill neutral">GPS opsional</span></div>
     <div class="selectedname"><h3 id="selectedName">-</h3><p id="selectedCode">Kode customer: -</p><p id="selectedCoords" class="muted"></p><p id="selectedAddress" class="muted"></p></div>
-    <div class="gpsbox"><div><b>Verifikasi lokasi</b><small id="gpsText">Tekan tombol untuk membaca lokasi HP.</small></div><button id="gpsBtn" class="secondary">Cek GPS</button></div>
+    <div class="gpsbox"><div><b>Catat lokasi GPS (opsional)</b><small id="gpsText">Foto dapat diambil atau dipilih tanpa pemeriksaan GPS dan tanpa batas jarak 50 meter.</small></div><button id="gpsBtn" class="secondary">Catat GPS</button></div>
     <div class="cameraActions">
-      <label id="cameraLabel" class="primarybtn disabled">＋ Ambil Foto<input id="cameraInput" type="file" accept="image/*" capture="environment" disabled></label>
-      <label id="galleryLabel" class="secondary disabled">Pilih dari Galeri<input id="galleryInput" type="file" accept="image/*" multiple disabled></label>
+      <label id="cameraLabel" class="primarybtn">＋ Ambil Foto<input id="cameraInput" type="file" accept="image/*" capture="environment"></label>
+      <label id="galleryLabel" class="secondary">Pilih dari Galeri<input id="galleryInput" type="file" accept="image/*" multiple></label>
       <button id="refreshGps" class="textbtn">Perbarui GPS</button>
     </div>
-    <p class="hint">Ambil foto berulang kali untuk menambah beberapa foto pada toko yang sama. Nama otomatis: KODECUSTOMER_01.jpg, KODECUSTOMER_02.jpg, dan seterusnya.</p>
+    <p class="hint">Foto bisa diambil langsung atau ditambahkan dari galeri. GPS hanya dicatat bila tersedia; tidak ada syarat jarak 50 meter. Nama otomatis: KODECUSTOMER_01.jpg, KODECUSTOMER_02.jpg, dan seterusnya.</p>
     <div id="photoGrid" class="photogrid"></div>
   </section>
 
@@ -76,7 +76,7 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.4 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.5 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

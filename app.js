@@ -125,7 +125,7 @@ async function selectStore(id,fromMap=false){
   $("selectedCoords").textContent=s.lat!==null&&s.lng!==null?`Pin GPS: ${s.lat}, ${s.lng}`:"Koordinat GPS tidak tersedia.";
   $("selectedAddress").textContent=[s.address,s.village,s.district].filter(Boolean).join(" · ");
   $("gpsText").textContent="Tekan tombol untuk membaca lokasi HP.";$("gpsBadge").textContent="GPS belum dicek";$("gpsBadge").className="pill neutral";
-  setCaptureEnabled(false);renderList();await renderPhotos();
+  setCaptureEnabled(true);renderList();await renderPhotos();
   if(s.lat!==null&&s.lng!==null&&map){map.setView([s.lat,s.lng],17);const m=markers.get(s.id);if(m)m.openPopup()}
   $("selectedPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -133,28 +133,28 @@ function setCaptureEnabled(enabled){$("cameraInput").disabled=!enabled;$("galler
 function distanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180;const dLat=rad(c-a),dLon=rad(d-b);const x=Math.sin(dLat/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function checkGPS(){
   const s=stores.find(x=>x.id===selectedId);if(!s)return;
-  if(s.lat===null||s.lng===null){toast("Koordinat toko tidak tersedia. Periksa kolom GPS di Excel.");return}
   if(!navigator.geolocation){toast("Browser tidak mendukung GPS.");return}
   $("gpsText").textContent="Mengambil lokasi GPS dengan akurasi tinggi…";
   navigator.geolocation.getCurrentPosition(pos=>{
     gps={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,time:Date.now()};
-    const dist=distanceMeters(s.lat,s.lng,gps.lat,gps.lng);const inRadius=dist<=50;const accurate=gps.accuracy<=50;gpsAllowed=inRadius&&accurate&&!!s.code;
-    $("gpsBadge").textContent=gpsAllowed?"Lokasi valid":"Belum memenuhi syarat";$("gpsBadge").className="pill "+(gpsAllowed?"":"neutral");
-    $("gpsText").textContent=`Jarak dari pin: ${Math.round(dist)} m · Akurasi GPS HP: ±${Math.round(gps.accuracy)} m. ${gpsAllowed?"Lokasi memenuhi batas 50 meter.":"Foto terkunci. Pastikan jarak dan akurasi GPS masing-masing maksimal 50 meter."}`;
-    setCaptureEnabled(gpsAllowed);
-    toast(gpsAllowed?"GPS valid. Silakan ambil foto.":"GPS belum memenuhi syarat 50 meter.");
+    const dist=s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;gpsAllowed=true;
+    $("gpsBadge").textContent="GPS tercatat";$("gpsBadge").className="pill";
+    $("gpsText").textContent=`${dist===null?"Koordinat pin toko tidak tersedia. ":`Jarak dari pin: ${Math.round(dist)} m · `}Akurasi GPS HP: ±${Math.round(gps.accuracy)} m. Foto tetap bisa diambil atau dipilih dari galeri.`;
+    setCaptureEnabled(true);
+    toast("GPS tercatat. Foto dapat diambil tanpa batas jarak.");
   },err=>{
-    gpsAllowed=false;setCaptureEnabled(false);$("gpsText").textContent="GPS gagal: "+err.message;$("gpsBadge").textContent="GPS gagal";$("gpsBadge").className="pill neutral";
+    gpsAllowed=false;setCaptureEnabled(true);$("gpsText").textContent="GPS tidak tersedia: "+err.message+" Foto tetap bisa diambil atau dipilih dari galeri.";$("gpsBadge").textContent="GPS opsional";$("gpsBadge").className="pill neutral";
   },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
 }
 function extFromFile(f){const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};return map[f.type]||((f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg")}
 async function handlePhotos(files){
-  const s=stores.find(x=>x.id===selectedId);if(!s||!gpsAllowed||!gps||Date.now()-gps.time>120000){setCaptureEnabled(false);toast("Cek GPS ulang sebelum mengambil foto.");return}
+  const s=stores.find(x=>x.id===selectedId);if(!s){toast("Pilih toko terlebih dahulu.");return}
   const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;
   for(const f of files){
     if(!f.type.startsWith("image/"))continue;
-    const filename=`${s.code}_${String(seq).padStart(2,"0")}.${extFromFile(f)}`;
-    await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,blob:f,lat:gps.lat,lng:gps.lng,accuracy:gps.accuracy,distance:distanceMeters(s.lat,s.lng,gps.lat,gps.lng),capturedAt:new Date().toISOString()});
+    const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const filename=`${prefix}_${String(seq).padStart(2,"0")}.${extFromFile(f)}`;
+    const distance=gps&&s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;
+    await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString()});
     seq++;saved++;
   }
   toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();

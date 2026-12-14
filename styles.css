@@ -6,4 +6,5 @@
 .backupactions{display:flex;gap:9px;flex-wrap:wrap;margin-top:9px}.filebtn{position:relative;cursor:pointer}.filebtn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
 .nearbytools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.nearbytools>label{font-size:11px;color:var(--muted);font-weight:700}.radiusselect{border:1px solid var(--line);border-radius:10px;padding:11px 10px;background:#fff;color:var(--ink);font-size:12px;min-height:40px}.nearbytools #nearbyBtn{flex:1;min-width:190px;min-height:40px}.nearbytools button:disabled{opacity:.55;cursor:wait}
+.photoNameOptions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}.photoNameOptions>label{font-size:12px;color:var(--muted);font-weight:700}.photoNameOptions select{min-width:200px}
 @media(max-width:560px){.nearbytools #nearbyBtn{flex-basis:100%}.nearbytools #allStoresBtn{flex:1}}

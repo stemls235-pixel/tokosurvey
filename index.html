@@ -58,13 +58,14 @@
   <section id="selectedPanel" class="panel selectedpanel" hidden>
     <div class="sectionhead"><div><span class="eyebrow">LANGKAH 03</span><h2>Survei toko terpilih</h2></div><span id="gpsBadge" class="pill neutral">GPS opsional</span></div>
     <div class="selectedname"><h3 id="selectedName">-</h3><p id="selectedCode">Kode customer: -</p><p id="selectedCoords" class="muted"></p><p id="selectedAddress" class="muted"></p></div>
+    <div class="photoNameOptions"><label for="photoNameMode">Format nama file foto</label><select id="photoNameMode" class="radiusselect"><option value="plain">Kode customer saja</option><option value="X">Kode customer + X</option><option value="C">Kode customer + C</option><option value="F">Kode customer + F</option><option value="FF">Kode customer + FF</option></select></div>
     <div class="gpsbox"><div><b>Catat lokasi GPS (opsional)</b><small id="gpsText">Foto dapat diambil atau dipilih tanpa pemeriksaan GPS dan tanpa batas jarak 50 meter.</small></div><button id="gpsBtn" class="secondary">Catat GPS</button></div>
     <div class="cameraActions">
       <label id="cameraLabel" class="primarybtn">＋ Ambil Foto<input id="cameraInput" type="file" accept="image/*" capture="environment"></label>
       <label id="galleryLabel" class="secondary">Pilih dari Galeri<input id="galleryInput" type="file" accept="image/*" multiple></label>
       <button id="refreshGps" class="textbtn">Perbarui GPS</button>
     </div>
-    <p class="hint">Foto bisa diambil langsung atau ditambahkan dari galeri. GPS hanya dicatat bila tersedia; tidak ada syarat jarak 50 meter. Nama otomatis: KODECUSTOMER_01.jpg, KODECUSTOMER_02.jpg, dan seterusnya.</p>
+    <p class="hint">Pilih format nama sebelum menambah foto. Contoh: KODE.jpg, KODE_X.jpg, KODE_C.jpg, KODE_F.jpg, atau KODE_FF.jpg. Jika nama yang sama sudah dipakai, aplikasi menambahkan nomor otomatis.</p>
     <div id="photoGrid" class="photogrid"></div>
   </section>
 
@@ -76,13 +77,13 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.6 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.7 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.6"></script>
+<script src="app.js?v=1.7"></script>
 </body>
 </html>

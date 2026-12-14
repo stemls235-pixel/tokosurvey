@@ -149,12 +149,12 @@ function checkGPS(){
 function extFromFile(f){const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};return map[f.type]||((f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg")}
 async function handlePhotos(files){
   const s=stores.find(x=>x.id===selectedId);if(!s){toast("Pilih toko terlebih dahulu.");return}
-  const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;
+  const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;const usedNames=new Set(existing.map(p=>p.filename.toLowerCase()));const mode=$("photoNameMode").value;
   for(const f of files){
     if(!f.type.startsWith("image/"))continue;
-    const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const filename=`${prefix}_${String(seq).padStart(2,"0")}.${extFromFile(f)}`;
+    const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const stem=mode==="plain"?prefix:`${prefix}_${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}_${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
     const distance=gps&&s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;
-    await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString()});
+    await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,nameMode:mode,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString()});
     seq++;saved++;
   }
   toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();

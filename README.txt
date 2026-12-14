@@ -1,4 +1,4 @@
-TOKOSURVEY v1.6 — EXCEL-FIRST ANDROID PWA
+TOKOSURVEY v1.7 — EXCEL-FIRST ANDROID PWA
 ==========================================
 
 PERUBAHAN UTAMA v1.1
@@ -10,7 +10,7 @@ PERUBAHAN UTAMA v1.1
 - Peta interaktif dengan pengelompokan pin.
 - Data toko dipertahankan setelah browser ditutup; foto disimpan di IndexedDB.
 - Kamera dan galeri dapat digunakan setelah memilih toko; GPS opsional dan tidak ada batas jarak.
-- Ambil banyak foto per toko, nama otomatis KODE_01.jpg, KODE_02.jpg, dst.
+- Pilih nama foto: KODE.jpg, KODE_X.jpg, KODE_C.jpg, KODE_F.jpg, atau KODE_FF.jpg; nomor otomatis ditambahkan untuk mencegah nama sama.
 - Ekspor ZIP foto dan CSV rekap.
 - Cadangan lengkap ZIP berisi daftar toko, foto, dan metadata GPS; pemulihan menggabungkan data tanpa menggandakan foto yang sama.
 - Cari toko berdasarkan posisi GPS perangkat, pilih radius 5–100 km, dan urutkan toko dari yang paling dekat.
@@ -22,7 +22,7 @@ CARA PAKAI
 4. Upload BLMCEK.xlsx.
 5. Peta dan daftar toko terisi otomatis. Unduh KML/KMZ bila diperlukan.
 6. Setelah Excel dimuat, izinkan akses lokasi. Aplikasi langsung mengurutkan toko dalam radius pencarian dari jarak terdekat; ubah radius bila perlu.
-7. Pilih toko dari daftar → Cek GPS → jika valid, Ambil Foto.
+7. Pilih toko, pilih format nama foto, lalu ambil foto atau pilih dari galeri. GPS bersifat opsional.
 8. Ekspor ZIP/CSV setelah survei. Gunakan “Simpan cadangan lengkap” untuk mengamankan data browser dan “Pulihkan / gabungkan cadangan” untuk memulihkan atau memindahkannya.
 
 PENTING

@@ -1,0 +1,244 @@
+const $ = id => document.getElementById(id);
+const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
+let stores = [], selectedId = null, gps = null, gpsAllowed = false, map = null, markerLayer = null, markers = new Map(), deferredInstall = null;
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function norm(s){return String(s??"").trim().toLowerCase().replace(/[^a-z0-9]/g,"")}
+function codeClean(v){let s=String(v??"").trim();if(/^\d+\.0$/.test(s))s=s.slice(0,-2);s=s.replace(/\s/g,"");if(/^\d{1,7}$/.test(s))s=s.padStart(8,"0");return s}
+function pick(obj,keys){const entries=Object.keys(obj);for(const k of keys){const found=entries.find(x=>norm(x)===norm(k));if(found && obj[found]!==undefined && obj[found]!==null && String(obj[found]).trim()!=="")return obj[found]}return ""}
+function parseCoord(v){if(typeof v==="number")return Number.isFinite(v)?v:null;const n=parseFloat(String(v??"").trim().replace(",","."));return Number.isFinite(n)?n:null}
+function parseGPS(v){if(v===undefined||v===null)return null;const s=String(v).trim();const m=s.match(/^(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)$/);if(!m)return null;const lat=Number(m[1]),lng=Number(m[2]);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;return {lat,lng}}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("photos")){const s=db.createObjectStore("photos",{keyPath:"id",autoIncrement:true});s.createIndex("storeId","storeId")}};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function allPhotos(){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos").objectStore("photos").getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function addPhoto(photo){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos","readwrite").objectStore("photos").add(photo);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function removePhoto(id){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos","readwrite").objectStore("photos").delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function saveStores(){localStorage.setItem("tokosurvey-stores",JSON.stringify(stores))}
+function loadStores(){try{stores=JSON.parse(localStorage.getItem("tokosurvey-stores")||"[]")}catch{stores=[]}}
+function parseCSV(text){const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return[];function split(line){let out=[],cur="",q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===","&&!q){out.push(cur);cur=""}else cur+=c}out.push(cur);return out}const h=split(lines.shift()).map(x=>x.trim());return lines.map(l=>{const a=split(l),o={};h.forEach((k,i)=>o[k]=a[i]??"");return o})}
+function normalizeRows(rows){
+  const result=[],seen=new Set();let invalidGPS=0,missingCode=0;
+  for(const r of rows){
+    const code=codeClean(pick(r,["KODE CUSTOMER","KODE_CUSTOMER","CUSTOMER CODE","KODE","ID CUSTOMER"]));
+    const name=String(pick(r,["NAMA TOKO","NAMA_TOKO","NAMA CUSTOMER","NAMA","CUSTOMER NAME","TOKO"])||"").trim();
+    if(!code&&!name)continue;
+    if(!code)missingCode++;
+    const combined=parseGPS(pick(r,["GPS","KOORDINAT","COORDINATES","LOKASI GPS"]));
+    const lat=combined?.lat??parseCoord(pick(r,["LATITUDE","LAT","LINTANG"]));
+    const lng=combined?.lng??parseCoord(pick(r,["LONGITUDE","LON","LNG","BUJUR"]));
+    const valid=lat!==null&&lng!==null&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
+    if(!valid)invalidGPS++;
+    const id=code||("nama-"+norm(name));
+    if(seen.has(id)){continue}seen.add(id);
+    result.push({id,code,name:name||("Customer "+code),origin:String(pick(r,["DAFTAR ASAL","ASAL","SOURCE"])||""),address:String(pick(r,["ALAMAT","ADDRESS"])||""),district:String(pick(r,["KECAMATAN","DISTRICT"])||""),village:String(pick(r,["KELURAHAN","VILLAGE"])||""),lat:valid?lat:null,lng:valid?lng:null,photos:0});
+  }
+  return {result,invalidGPS,missingCode};
+}
+async function importExcel(file){
+  let rows=[];
+  if(file.name.toLowerCase().endsWith(".csv")){rows=parseCSV(await file.text())}
+  else{
+    if(!window.XLSX)throw Error("Library Excel belum termuat. Pastikan koneksi internet aktif.");
+    const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+    const sheet=wb.Sheets[wb.SheetNames[0]];
+    rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false});
+  }
+  if(!rows.length)throw Error("Tidak ada baris data yang terbaca dari file.");
+  const parsed=normalizeRows(rows);
+  if(!parsed.result.length)throw Error("Kolom KODE CUSTOMER/NAMA TOKO tidak ditemukan. Periksa format Excel.");
+  const oldByCode=new Map(stores.map(s=>[s.id,s]));
+  stores=parsed.result.map(s=>({...s,photos:oldByCode.get(s.id)?.photos||0}));
+  saveStores();
+  await refreshCounts();renderList();renderMap();
+  $("selectedPanel").hidden=true;selectedId=null;gps=null;gpsAllowed=false;
+  const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;
+  $("importStatus").textContent=`Berhasil membaca ${stores.length} toko. ${valid} koordinat GPS valid; ${parsed.invalidGPS} baris tanpa GPS valid; ${parsed.missingCode} baris tanpa kode customer. Pin dan KML/KMZ dibuat otomatis dari data ini.`;
+  $("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;
+  $("pinCount").textContent=valid+" pin";
+  toast(`Excel berhasil dimuat: ${stores.length} toko, ${valid} pin.`);
+}
+function initMap(){
+  if(!window.L){$("map").innerHTML='<div class="mapfallback">Pustaka peta belum termuat. Daftar toko dan ekspor KML/KMZ tetap dapat digunakan setelah koneksi tersedia.</div>';return}
+  map=L.map("map",{scrollWheelZoom:false}).setView([-7.9,112.5],10);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  markerLayer=window.L.markerClusterGroup?L.markerClusterGroup({chunkedLoading:true}):L.layerGroup();
+  map.addLayer(markerLayer);
+  setTimeout(()=>map.invalidateSize(),250);
+}
+function renderMap(){
+  if(!map||!markerLayer)return;
+  markerLayer.clearLayers();markers.clear();
+  const valid=stores.filter(s=>s.lat!==null&&s.lng!==null);
+  for(const s of valid){
+    const color=s.photos>0?"#278c68":"#2379a5";
+    const marker=L.circleMarker([s.lat,s.lng],{radius:7,color:"#fff",weight:1.5,fillColor:color,fillOpacity:.95});
+    marker.bindPopup(`<b>${escapeHtml(s.name)}</b><br>Kode: ${escapeHtml(s.code)}<br>${escapeHtml(s.district)}<br><button type="button" onclick="window.pickStoreFromMap('${encodeURIComponent(s.id)}')">Pilih toko</button>`);
+    marker.on("click",()=>{});
+    markerLayer.addLayer(marker);markers.set(s.id,marker);
+  }
+  if(valid.length){const bounds=L.latLngBounds(valid.map(s=>[s.lat,s.lng]));map.fitBounds(bounds.pad(.06),{maxZoom:14})}
+}
+window.pickStoreFromMap=(encoded)=>{const id=decodeURIComponent(encoded);selectStore(id,true)}
+function renderList(){
+  const q=norm($("searchBox").value);const arr=stores.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q)||norm(s.address).includes(q));
+  const el=$("storeList");el.innerHTML="";
+  if(!arr.length){el.innerHTML='<div class="empty">Tidak ada toko yang cocok.</div>';return}
+  arr.forEach(s=>{
+    const b=document.createElement("button");b.className="storeitem"+(selectedId===s.id?" active":"");
+    b.innerHTML=`<span class="statusdot ${s.photos?'done':''}"></span><span class="storetext"><b></b><small></small></span><span class="count">${s.photos} foto ›</span>`;
+    b.querySelector("b").textContent=s.name;b.querySelector("small").textContent=`${s.code||"Kode belum ada"} · ${s.lat!==null&&s.lng!==null?"GPS tersedia":"GPS tidak tersedia"}`;
+    b.onclick=()=>selectStore(s.id,false);el.appendChild(b);
+  });
+}
+async function refreshCounts(){
+  const photos=await allPhotos();
+  for(const s of stores)s.photos=photos.filter(p=>p.storeId===s.id).length;
+  saveStores();
+  $("totalCount").textContent=stores.length;$("doneCount").textContent=stores.filter(s=>s.photos>0).length;$("todoCount").textContent=stores.filter(s=>s.photos===0).length;$("listCount").textContent=stores.length+" toko";
+}
+async function selectStore(id,fromMap=false){
+  selectedId=id;gps=null;gpsAllowed=false;const s=stores.find(x=>x.id===id);if(!s)return;
+  $("selectedPanel").hidden=false;$("selectedName").textContent=s.name;$("selectedCode").textContent="Kode customer: "+(s.code||"KODE BELUM TERSEDIA");
+  $("selectedCoords").textContent=s.lat!==null&&s.lng!==null?`Pin GPS: ${s.lat}, ${s.lng}`:"Koordinat GPS tidak tersedia.";
+  $("selectedAddress").textContent=[s.address,s.village,s.district].filter(Boolean).join(" · ");
+  $("gpsText").textContent="Tekan tombol untuk membaca lokasi HP.";$("gpsBadge").textContent="GPS belum dicek";$("gpsBadge").className="pill neutral";
+  setCaptureEnabled(false);renderList();await renderPhotos();
+  if(s.lat!==null&&s.lng!==null&&map){map.setView([s.lat,s.lng],17);const m=markers.get(s.id);if(m)m.openPopup()}
+  $("selectedPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function setCaptureEnabled(enabled){$("cameraInput").disabled=!enabled;$("galleryInput").disabled=!enabled;$("cameraLabel").classList.toggle("disabled",!enabled);$("galleryLabel").classList.toggle("disabled",!enabled)}
+function distanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180;const dLat=rad(c-a),dLon=rad(d-b);const x=Math.sin(dLat/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function checkGPS(){
+  const s=stores.find(x=>x.id===selectedId);if(!s)return;
+  if(s.lat===null||s.lng===null){toast("Koordinat toko tidak tersedia. Periksa kolom GPS di Excel.");return}
+  if(!navigator.geolocation){toast("Browser tidak mendukung GPS.");return}
+  $("gpsText").textContent="Mengambil lokasi GPS dengan akurasi tinggi…";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    gps={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy,time:Date.now()};
+    const dist=distanceMeters(s.lat,s.lng,gps.lat,gps.lng);const inRadius=dist<=50;const accurate=gps.accuracy<=50;gpsAllowed=inRadius&&accurate&&!!s.code;
+    $("gpsBadge").textContent=gpsAllowed?"Lokasi valid":"Belum memenuhi syarat";$("gpsBadge").className="pill "+(gpsAllowed?"":"neutral");
+    $("gpsText").textContent=`Jarak dari pin: ${Math.round(dist)} m · Akurasi GPS HP: ±${Math.round(gps.accuracy)} m. ${gpsAllowed?"Lokasi memenuhi batas 50 meter.":"Foto terkunci. Pastikan jarak dan akurasi GPS masing-masing maksimal 50 meter."}`;
+    setCaptureEnabled(gpsAllowed);
+    toast(gpsAllowed?"GPS valid. Silakan ambil foto.":"GPS belum memenuhi syarat 50 meter.");
+  },err=>{
+    gpsAllowed=false;setCaptureEnabled(false);$("gpsText").textContent="GPS gagal: "+err.message;$("gpsBadge").textContent="GPS gagal";$("gpsBadge").className="pill neutral";
+  },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+}
+function extFromFile(f){const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};return map[f.type]||((f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg")}
+async function handlePhotos(files){
+  const s=stores.find(x=>x.id===selectedId);if(!s||!gpsAllowed||!gps||Date.now()-gps.time>120000){setCaptureEnabled(false);toast("Cek GPS ulang sebelum mengambil foto.");return}
+  const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;
+  for(const f of files){
+    if(!f.type.startsWith("image/"))continue;
+    const filename=`${s.code}_${String(seq).padStart(2,"0")}.${extFromFile(f)}`;
+    await addPhoto({storeId:s.id,code:s.code,storeName:s.name,seq,filename,blob:f,lat:gps.lat,lng:gps.lng,accuracy:gps.accuracy,distance:distanceMeters(s.lat,s.lng,gps.lat,gps.lng),capturedAt:new Date().toISOString()});
+    seq++;saved++;
+  }
+  toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();
+}
+async function renderPhotos(){
+  const grid=$("photoGrid");grid.innerHTML="";if(!selectedId)return;
+  const photos=(await allPhotos()).filter(p=>p.storeId===selectedId).sort((a,b)=>a.seq-b.seq);
+  for(const p of photos){
+    const d=document.createElement("div");d.className="photo";
+    const img=document.createElement("img");img.src=URL.createObjectURL(p.blob);img.alt=p.filename;
+    const tag=document.createElement("span");tag.textContent=p.filename;
+    const del=document.createElement("button");del.type="button";del.textContent="×";del.title="Hapus foto";
+    del.onclick=async()=>{if(confirm("Hapus "+p.filename+"?")){await removePhoto(p.id);await renderPhotos();renderMap();toast("Foto dihapus.")}};
+    d.append(img,tag,del);grid.appendChild(d);
+  }
+  const s=stores.find(x=>x.id===selectedId);if(s)s.photos=photos.length;
+  await refreshCounts();renderList();
+}
+function xmlEscape(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
+function buildKML(){
+  const valid=stores.filter(s=>s.lat!==null&&s.lng!==null);
+  const groups=new Map();for(const s of valid){const key=s.origin||"Daftar Toko";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)}
+  let body="";
+  for(const [group,items] of groups){
+    body+=`<Folder><name>${xmlEscape(group)}</name>`;
+    for(const s of items){
+      const desc=[`Kode Customer: ${s.code}`,`Nama Toko: ${s.name}`,`Daftar Asal: ${s.origin}`,`Alamat: ${s.address}`,`Kecamatan: ${s.district}`,`Kelurahan: ${s.village}`,`GPS: ${s.lat}, ${s.lng}`].join("\n");
+      body+=`<Placemark><name>${xmlEscape(s.code+" - "+s.name)}</name><description><![CDATA[${desc.replace(/\]\]>/g,"] ]>")}]]></description><Style><IconStyle><scale>0.8</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/blu-circle.png</href></Icon></IconStyle></Style><ExtendedData>`;
+      for(const [k,v] of [["KODE CUSTOMER",s.code],["NAMA TOKO",s.name],["DAFTAR ASAL",s.origin],["ALAMAT",s.address],["KECAMATAN",s.district],["KELURAHAN",s.village]])body+=`<Data name="${xmlEscape(k)}"><value>${xmlEscape(v)}</value></Data>`;
+      body+=`</ExtendedData><Point><coordinates>${s.lng},${s.lat},0</coordinates></Point></Placemark>`;
+    }
+    body+="</Folder>";
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>TokoSurvey - Daftar Customer</name><description>Dibuat otomatis dari Excel TokoSurvey. Total pin: ${valid.length}.</description>${body}</Document></kml>`;
+}
+function download(blob,name){const a=document.createElement("a");const u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function dateStamp(){return new Date().toISOString().slice(0,10).replace(/-/g,"")}
+function exportKML(){const kml=buildKML();download(new Blob([kml],{type:"application/vnd.google-earth.kml+xml;charset=utf-8"}),`TOKOSURVEY_${dateStamp()}.kml`);toast("File KML berhasil dibuat.")}
+async function exportKMZ(){if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan internet aktif.");return}const zip=new JSZip();zip.file("doc.kml",buildKML());const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});download(blob,`TOKOSURVEY_${dateStamp()}.kmz`);toast("File KMZ berhasil dibuat.")}
+function makeCSV(photos){
+  const rows=[["KODE CUSTOMER","NAMA TOKO","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS","JUMLAH FOTO","STATUS","NAMA FILE FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)","JARAK DARI PIN (m)","WAKTU FOTO"]];
+  for(const s of stores){
+    const ps=photos.filter(p=>p.storeId===s.id);
+    if(!ps.length)rows.push([s.code,s.name,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:"",0,"Belum difoto","","","","","",""]);
+    else for(const p of ps)rows.push([s.code,s.name,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:"",ps.length,"Sudah difoto",p.filename,p.lat,p.lng,Math.round(p.accuracy),Math.round(p.distance),p.capturedAt]);
+  }
+  return "\uFEFF"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+}
+async function exportZIP(){
+  if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan internet aktif.");return}
+  const photos=await allPhotos();if(!photos.length){toast("Belum ada foto untuk diekspor.");return}
+  const zip=new JSZip(),root=zip.folder("HASIL_SURVEI_TOKO");
+  for(const p of photos){
+    const folderName=`${p.code}_${(p.storeName||"TOKO").replace(/[\\/:*?"<>|]/g,"_")}`;
+    root.folder(folderName).file(p.filename,p.blob);
+  }
+  root.file("REKAP_SURVEI.csv",makeCSV(photos));
+  $("exportStatus").textContent="Sedang menyiapkan ZIP…";
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});
+  download(blob,`HASIL_SURVEI_TOKO_${dateStamp()}.zip`);
+  $("exportStatus").textContent=`Berhasil mengekspor ${photos.length} foto.`;
+}
+async function exportCSV(){const photos=await allPhotos();download(new Blob([makeCSV(photos)],{type:"text/csv;charset=utf-8"}),`REKAP_TOKOSURVEY_${dateStamp()}.csv`);toast("Rekap CSV diunduh.")}
+async function backupAll(){
+  if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan koneksi internet aktif.");return}
+  const photos=await allPhotos(),zip=new JSZip();
+  zip.file("manifest.json",JSON.stringify({app:"TokoSurvey",backupVersion:1,createdAt:new Date().toISOString(),storeCount:stores.length,photoCount:photos.length},null,2));
+  zip.file("stores.json",JSON.stringify(stores.map(({photos,...s})=>s),null,2));
+  const photoIndex=[];
+  for(const p of photos){const path=`photos/${encodeURIComponent(p.code||p.storeId)}/${p.filename}`;zip.file(path,p.blob);const {blob,id,...meta}=p;photoIndex.push({...meta,path})}
+  zip.file("photos.json",JSON.stringify(photoIndex,null,2));
+  $("exportStatus").textContent="Sedang membuat cadangan lengkap…";
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});
+  download(blob,`CADANGAN_TOKOSURVEY_${dateStamp()}.zip`);
+  $("exportStatus").textContent=`Cadangan siap: ${stores.length} toko dan ${photos.length} foto.`;
+}
+async function restoreAll(file){
+  if(!window.JSZip)throw Error("Library ZIP belum termuat. Pastikan koneksi internet aktif.");
+  const zip=await JSZip.loadAsync(file),mf=zip.file("manifest.json"),sf=zip.file("stores.json"),pf=zip.file("photos.json");
+  if(!mf||!sf||!pf)throw Error("ZIP ini bukan cadangan lengkap TokoSurvey.");
+  const manifest=JSON.parse(await mf.async("text"));
+  if(manifest.app!=="TokoSurvey"||manifest.backupVersion!==1)throw Error("Format atau versi cadangan tidak didukung.");
+  const incomingStores=JSON.parse(await sf.async("text")),photoIndex=JSON.parse(await pf.async("text"));
+  if(!Array.isArray(incomingStores)||!Array.isArray(photoIndex))throw Error("Isi cadangan tidak valid.");
+  const merged=new Map(stores.map(s=>[s.id,s]));let storeAdded=0,photoAdded=0;
+  for(const s of incomingStores){if(!s||!s.id)continue;if(!merged.has(s.id)){merged.set(s.id,{...s,photos:0});storeAdded++}else{const old=merged.get(s.id);merged.set(s.id,{...s,...old,photos:old.photos||0})}}
+  stores=[...merged.values()];saveStores();
+  const existing=await allPhotos(),keys=new Set(existing.map(p=>`${p.storeId}\u0000${p.filename}`));
+  for(const meta of photoIndex){if(!meta||!meta.path||!meta.storeId||!meta.filename)continue;const key=`${meta.storeId}\u0000${meta.filename}`;if(keys.has(key))continue;const entry=zip.file(meta.path);if(!entry)continue;const blob=await entry.async("blob");await addPhoto({...meta,blob});keys.add(key);photoAdded++}
+  await refreshCounts();renderList();renderMap();
+  const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;
+  $("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;
+  $("importStatus").textContent=`Cadangan digabungkan: ${storeAdded} toko baru dan ${photoAdded} foto baru.`;
+  $("exportStatus").textContent=`Pemulihan selesai: ${storeAdded} toko baru, ${photoAdded} foto baru.`;
+  toast(`Cadangan dipulihkan: ${storeAdded} toko, ${photoAdded} foto baru.`);
+}
+$("excelFile").addEventListener("change",async e=>{try{if(e.target.files[0])await importExcel(e.target.files[0])}catch(err){toast(err.message)}e.target.value=""});
+$("searchBox").addEventListener("input",renderList);
+$("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
+$("cameraInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
+$("galleryInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
+$("exportKml").onclick=exportKML;$("exportKmz").onclick=exportKMZ;$("exportZip").onclick=exportZIP;$("exportCsv").onclick=exportCSV;
+$("backupBtn").onclick=()=>backupAll().catch(err=>toast("Gagal membuat cadangan: "+err.message));
+$("restoreFile").addEventListener("change",async e=>{try{const f=e.target.files?.[0];if(f){if(!confirm("Data dari cadangan akan digabungkan dengan data yang ada. Lanjutkan?"))return;await restoreAll(f)}}catch(err){toast("Gagal memulihkan cadangan: "+err.message)}finally{e.target.value=""}});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false});
+$("installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();deferredInstall=null};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+loadStores();
+initMap();
+refreshCounts().then(()=>{renderList();if(stores.length){renderMap();const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;$("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0}});

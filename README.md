@@ -1,0 +1,27 @@
+# TokoSurvey v1.2
+
+Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat lokasi toko pada peta, verifikasi GPS, ambil foto, lalu ekspor rekap dan cadangan.
+
+## Fitur
+
+- Impor data toko dari Excel atau CSV.
+- Pin peta serta ekspor KML/KMZ.
+- Validasi posisi: jarak maksimal 50 m dan akurasi GPS maksimal 50 m.
+- Foto banyak untuk setiap toko, disimpan lokal pada browser.
+- Ekspor ZIP foto, CSV rekap, dan cadangan lengkap.
+- Pulihkan cadangan dengan menggabungkan data tanpa menggandakan foto yang sama.
+- Bisa dipasang sebagai PWA di Chrome Android.
+
+## Menjalankan melalui GitHub Pages
+
+1. Buat repositori publik dengan nama `tokosurvey` pada akun GitHub.
+2. Unggah seluruh isi folder ini ke branch `main`.
+3. Buka **Settings → Pages** lalu pilih **GitHub Actions** sebagai sumber deploy.
+4. Setelah workflow **Deploy TokoSurvey** selesai, buka URL Pages yang muncul di pengaturan repositori.
+5. Buka dari Chrome Android dan pilih **Pasang aplikasi** jika tombolnya tersedia.
+
+Situs memerlukan HTTPS untuk kamera dan GPS. Peta dan pustaka Excel/ZIP dimuat dari internet. Data toko dan foto tersimpan di browser perangkat, bukan di server. Ekspor cadangan sebelum menghapus data browser atau berpindah perangkat.
+
+## Privasi dan batasan
+
+Tidak ada backend, login, atau sinkronisasi cloud. Foto dan data survei tidak dikirim ke repositori GitHub oleh aplikasi. Repositori hanya menyimpan berkas sumber aplikasi. Kode sumber di repositori publik dapat dilihat siapa saja.

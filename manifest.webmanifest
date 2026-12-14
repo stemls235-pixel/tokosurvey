@@ -1,0 +1,10 @@
+{
+  "name": "TokoSurvey",
+  "short_name": "TokoSurvey",
+  "description": "Survei toko Android dengan pin otomatis dari Excel dan penamaan foto customer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#10243a",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

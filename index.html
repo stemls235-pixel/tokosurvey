@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10243a">
+  <title>TokoSurvey</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brandmark">TS</div><div><b>TokoSurvey</b><small>Field Survey Manager</small></div></div>
+  <button id="installBtn" class="iconbtn" hidden>Pasang aplikasi</button>
+</header>
+<main>
+  <section class="hero">
+    <div><span class="eyebrow">SURVEI LAPANGAN</span><h1>Upload Excel.<br><em>Langsung survei.</em></h1>
+    <p>Koordinat dari kolom GPS otomatis menjadi pin peta dan file KML/KMZ. Pilih toko, cek radius 50 meter, lalu ambil foto dengan nama otomatis.</p></div>
+    <div class="heroicon">⌖</div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><small>Total toko</small><strong id="totalCount">0</strong></div>
+    <div class="stat"><small>Sudah difoto</small><strong id="doneCount">0</strong></div>
+    <div class="stat"><small>Belum difoto</small><strong id="todoCount">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 01</span><h2>Upload Excel daftar toko</h2></div><span class="pill">Excel saja</span></div>
+    <label class="dropzone"><span class="dropicon">▤</span><b>Pilih file Excel BLMCEK</b><small>Kolom yang dibaca: KODE CUSTOMER, NAMA TOKO, DAFTAR ASAL, ALAMAT, KECAMATAN, KELURAHAN, GPS</small><input id="excelFile" type="file" accept=".xlsx,.xls,.csv"></label>
+    <div id="importStatus" class="muted status">Belum ada data. Upload Excel untuk membuat daftar toko dan pin otomatis.</div>
+    <div class="mapexports">
+      <button id="exportKml" class="secondary" disabled>↓ Unduh KML</button>
+      <button id="exportKmz" class="secondary" disabled>↓ Unduh KMZ</button>
+    </div>
+    <p class="hint">KML/KMZ dibuat otomatis dari koordinat pada kolom GPS. Tidak perlu membuka atau mengekspor Google My Maps.</p>
+  </section>
+
+  <section class="panel mapPanel">
+    <div class="sectionhead"><div><span class="eyebrow">PETA OTOMATIS</span><h2>Pin lokasi customer</h2></div><span id="pinCount" class="pill">0 pin</span></div>
+    <div id="map"><div class="mapfallback">Peta akan tampil setelah data Excel dimuat dan koneksi internet tersedia.</div></div>
+    <div class="maplegend"><span><i class="dot blue"></i> Belum difoto</span><span><i class="dot green"></i> Sudah difoto</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 02</span><h2>Daftar toko</h2></div><span id="listCount" class="pill">0 toko</span></div>
+    <input id="searchBox" class="search" placeholder="Cari nama toko atau kode customer…">
+    <div id="storeList" class="storelist"><div class="empty">Upload Excel untuk mulai.</div></div>
+  </section>
+
+  <section id="selectedPanel" class="panel selectedpanel" hidden>
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 03</span><h2>Survei toko terpilih</h2></div><span id="gpsBadge" class="pill neutral">GPS belum dicek</span></div>
+    <div class="selectedname"><h3 id="selectedName">-</h3><p id="selectedCode">Kode customer: -</p><p id="selectedCoords" class="muted"></p><p id="selectedAddress" class="muted"></p></div>
+    <div class="gpsbox"><div><b>Verifikasi lokasi</b><small id="gpsText">Tekan tombol untuk membaca lokasi HP.</small></div><button id="gpsBtn" class="secondary">Cek GPS</button></div>
+    <div class="cameraActions">
+      <label id="cameraLabel" class="primarybtn disabled">＋ Ambil Foto<input id="cameraInput" type="file" accept="image/*" capture="environment" disabled></label>
+      <label id="galleryLabel" class="secondary disabled">Pilih dari Galeri<input id="galleryInput" type="file" accept="image/*" multiple disabled></label>
+      <button id="refreshGps" class="textbtn">Perbarui GPS</button>
+    </div>
+    <p class="hint">Ambil foto berulang kali untuk menambah beberapa foto pada toko yang sama. Nama otomatis: KODECUSTOMER_01.jpg, KODECUSTOMER_02.jpg, dan seterusnya.</p>
+    <div id="photoGrid" class="photogrid"></div>
+  </section>
+
+  <section class="panel exportpanel">
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 04</span><h2>Ekspor hasil survei</h2></div></div>
+    <p class="muted">ZIP berisi foto yang sudah diberi nama otomatis. Rekap CSV berisi seluruh toko, jumlah foto, status, koordinat, dan metadata GPS.</p>
+    <div class="exportactions"><button id="exportZip" class="primarybtn">↓ Ekspor foto ZIP</button><button id="exportCsv" class="secondary">Ekspor rekap CSV</button></div>
+    <div class="backupactions"><button id="backupBtn" class="secondary">Simpan cadangan lengkap</button><label class="secondary filebtn">Pulihkan / gabungkan cadangan<input id="restoreFile" type="file" accept=".zip,application/zip"></label></div>
+    <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
+    <div id="exportStatus" class="muted status"></div>
+  </section>
+  <footer>TokoSurvey v1.2 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# TokoSurvey v1.8
+# TokoSurvey v1.9
 
 Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat lokasi toko pada peta, verifikasi GPS, ambil foto, lalu ekspor rekap dan cadangan.
 
@@ -11,6 +11,7 @@ Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat l
 - Setelah Excel dimuat, aplikasi meminta GPS dan langsung mengurutkan toko dalam radius 5–100 km dari yang paling dekat.
 - Foto banyak untuk setiap toko, disimpan lokal pada browser.
 - Ekspor ZIP foto, CSV rekap, dan cadangan lengkap.
+- Hapus semua foto tersimpan dengan PIN 000 dan konfirmasi tambahan; data toko tetap tersimpan.
 - Pulihkan cadangan dengan menggabungkan data tanpa menggandakan foto yang sama.
 - Bisa dipasang sebagai PWA di Chrome Android.
 

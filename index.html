@@ -72,18 +72,30 @@
   <section class="panel exportpanel">
     <div class="sectionhead"><div><span class="eyebrow">LANGKAH 04</span><h2>Ekspor hasil survei</h2></div></div>
     <p class="muted">ZIP berisi foto yang sudah diberi nama otomatis. Rekap CSV berisi seluruh toko, jumlah foto, status, koordinat, dan metadata GPS.</p>
-    <div class="exportactions"><button id="exportZip" class="primarybtn">↓ Ekspor foto ZIP</button><button id="exportCsv" class="secondary">Ekspor rekap CSV</button></div>
+    <div class="exportactions"><button id="exportZip" class="primarybtn">↓ Ekspor foto ZIP</button><button id="exportCsv" class="secondary">Ekspor rekap CSV</button><button id="clearPhotosBtn" class="secondary dangerbtn">Hapus semua foto tersimpan</button></div>
+    <p class="hint">Gunakan setelah survei hari sebelumnya selesai diekspor agar ZIP berikutnya hanya berisi foto survei baru. Daftar toko tidak ikut dihapus.</p>
     <div class="backupactions"><button id="backupBtn" class="secondary">Simpan cadangan lengkap</button><label class="secondary filebtn">Pulihkan / gabungkan cadangan<input id="restoreFile" type="file" accept=".zip,application/zip"></label></div>
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.8 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.9 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
+<dialog id="clearPhotosDialog" class="confirmdialog">
+  <form id="clearPhotosForm" method="dialog">
+    <h2>Hapus semua foto?</h2>
+    <p id="clearPhotoCount" class="muted"></p>
+    <p class="muted">Masukkan PIN untuk melanjutkan. Daftar toko tetap tersimpan.</p>
+    <label for="clearPhotoPin">PIN penghapusan</label>
+    <input id="clearPhotoPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required>
+    <p id="clearPhotoError" class="dialogerror" role="alert"></p>
+    <div class="dialogactions"><button type="button" id="cancelClearPhotos" class="secondary" onclick="document.getElementById('clearPhotosDialog').close()">Batal</button><button type="submit" class="primarybtn dangerbtn">Lanjut hapus</button></div>
+  </form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.8"></script>
+<script src="app.js?v=1.9"></script>
 </body>
 </html>

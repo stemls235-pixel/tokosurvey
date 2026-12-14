@@ -13,6 +13,7 @@ function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(D
 async function allPhotos(){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos").objectStore("photos").getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function addPhoto(photo){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos","readwrite").objectStore("photos").add(photo);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function removePhoto(id){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction("photos","readwrite").objectStore("photos").delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+async function clearAllPhotos(){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction("photos","readwrite");tx.objectStore("photos").clear();tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{const error=tx.error;db.close();rej(error)};tx.onabort=()=>{const error=tx.error||new Error("Penghapusan foto dibatalkan.");db.close();rej(error)}})}
 function saveStores(){localStorage.setItem("tokosurvey-stores",JSON.stringify(stores))}
 function loadStores(){try{stores=JSON.parse(localStorage.getItem("tokosurvey-stores")||"[]")}catch{stores=[]}}
 function parseCSV(text){const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return[];function split(line){let out=[],cur="",q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===","&&!q){out.push(cur);cur=""}else cur+=c}out.push(cur);return out}const h=split(lines.shift()).map(x=>x.trim());return lines.map(l=>{const a=split(l),o={};h.forEach((k,i)=>o[k]=a[i]??"");return o})}
@@ -218,6 +219,13 @@ async function exportZIP(){
   $("exportStatus").textContent=`Berhasil mengekspor ${photos.length} foto.`;
 }
 async function exportCSV(){const photos=await allPhotos();download(new Blob([makeCSV(photos)],{type:"text/csv;charset=utf-8"}),`REKAP_TOKOSURVEY_${dateStamp()}.csv`);toast("Rekap CSV diunduh.")}
+async function deleteAllPhotos(){
+  const photos=await allPhotos();
+  if(!photos.length){toast("Tidak ada foto tersimpan untuk dihapus.");return}
+  $("clearPhotoCount").textContent=`${photos.length} foto tersimpan akan dihapus dari perangkat ini.`;
+  $("clearPhotoPin").value="";$("clearPhotoError").textContent="";
+  $("clearPhotosDialog").showModal();$("clearPhotoPin").focus();
+}
 async function backupAll(){
   if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan koneksi internet aktif.");return}
   const photos=await allPhotos(),zip=new JSZip();
@@ -259,6 +267,21 @@ $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
 $("cameraInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("galleryInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("exportKml").onclick=exportKML;$("exportKmz").onclick=exportKMZ;$("exportZip").onclick=exportZIP;$("exportCsv").onclick=exportCSV;
+$("clearPhotosBtn").onclick=()=>deleteAllPhotos().catch(err=>toast("Gagal membaca foto: "+err.message));
+$("clearPhotosForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if($("clearPhotoPin").value!=="000"){$("clearPhotoError").textContent="PIN salah. Masukkan PIN 000.";$("clearPhotoPin").select();return}
+  const photos=await allPhotos();
+  if(!photos.length){$("clearPhotosDialog").close();toast("Tidak ada foto tersimpan untuk dihapus.");return}
+  if(!confirm(`Hapus permanen ${photos.length} foto tersimpan? Daftar toko tetap ada.`))return;
+  try{
+    await clearAllPhotos();
+    for(const s of stores)s.photos=0;
+    saveStores();await refreshCounts();renderList();renderMap();
+    if(selectedId)await renderPhotos();
+    $("clearPhotosDialog").close();$("exportStatus").textContent=`Semua foto tersimpan (${photos.length}) sudah dihapus. Daftar toko tetap tersimpan.`;toast(`${photos.length} foto dihapus. Daftar toko tetap tersimpan.`);
+  }catch(err){$("clearPhotoError").textContent="Gagal menghapus foto: "+err.message}
+});
 $("backupBtn").onclick=()=>backupAll().catch(err=>toast("Gagal membuat cadangan: "+err.message));
 $("restoreFile").addEventListener("change",async e=>{try{const f=e.target.files?.[0];if(f){if(!confirm("Data dari cadangan akan digabungkan dengan data yang ada. Lanjutkan?"))return;await restoreAll(f)}}catch(err){toast("Gagal memulihkan cadangan: "+err.message)}finally{e.target.value=""}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false});

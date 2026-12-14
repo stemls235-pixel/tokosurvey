@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
-let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null;
+let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain";
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -130,7 +130,7 @@ async function selectStore(id,fromMap=false){
   if(s.lat!==null&&s.lng!==null&&map){map.setView([s.lat,s.lng],17);const m=markers.get(s.id);if(m)m.openPopup()}
   $("selectedPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function setCaptureEnabled(enabled){$("cameraInput").disabled=!enabled;$("galleryInput").disabled=!enabled;$("cameraLabel").classList.toggle("disabled",!enabled);$("galleryLabel").classList.toggle("disabled",!enabled)}
+function setCaptureEnabled(enabled){$("cameraInput").disabled=!enabled;$("galleryInput").disabled=!enabled;$("galleryLabel").classList.toggle("disabled",!enabled);document.querySelectorAll(".photoModeBtn").forEach(b=>b.disabled=!enabled)}
 function distanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180;const dLat=rad(c-a),dLon=rad(d-b);const x=Math.sin(dLat/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function checkGPS(){
   const s=stores.find(x=>x.id===selectedId);if(!s)return;
@@ -150,7 +150,7 @@ function checkGPS(){
 function extFromFile(f){const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};return map[f.type]||((f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg")}
 async function handlePhotos(files){
   const s=stores.find(x=>x.id===selectedId);if(!s){toast("Pilih toko terlebih dahulu.");return}
-  const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;const usedNames=new Set(existing.map(p=>p.filename.toLowerCase()));const mode=$("photoNameMode").value;
+  const existing=(await allPhotos()).filter(p=>p.storeId===s.id);let seq=existing.reduce((m,p)=>Math.max(m,p.seq),0)+1;let saved=0;const usedNames=new Set(existing.map(p=>p.filename.toLowerCase()));const mode=photoNameMode;
   for(const f of files){
     if(!f.type.startsWith("image/"))continue;
     const prefix=(s.code||s.id).replace(/[^a-zA-Z0-9_-]/g,"");const stem=mode==="plain"?prefix:`${prefix}${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
@@ -264,6 +264,7 @@ $("searchBox").addEventListener("input",renderList);
 $("nearbyBtn").onclick=findNearbyStores;$("allStoresBtn").onclick=showAllStores;
 $("nearbyRadius").addEventListener("change",()=>{if(nearbyActive){const matches=getNearbyStores();$("nearbyStatus").textContent=`${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;renderList();renderMap()}});
 $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
+document.querySelectorAll(".photoModeBtn").forEach(button=>button.addEventListener("click",()=>{photoNameMode=button.dataset.mode;document.querySelectorAll(".photoModeBtn").forEach(b=>{b.classList.toggle("primarybtn",b===button);b.classList.toggle("secondary",b!==button);b.setAttribute("aria-pressed",b===button?"true":"false")});$("cameraInput").click()}));
 $("cameraInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("galleryInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("exportKml").onclick=exportKML;$("exportKmz").onclick=exportKMZ;$("exportZip").onclick=exportZIP;$("exportCsv").onclick=exportCSV;

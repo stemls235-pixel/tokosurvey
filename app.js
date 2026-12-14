@@ -56,6 +56,7 @@ async function importExcel(file){
   $("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;
   $("pinCount").textContent=valid+" pin";
   toast(`Excel berhasil dimuat: ${stores.length} toko, ${valid} pin.`);
+  if(valid>0)findNearbyStores();
 }
 function initMap(){
   if(!window.L){$("map").innerHTML='<div class="mapfallback">Pustaka peta belum termuat. Daftar toko dan ekspor KML/KMZ tetap dapat digunakan setelah koneksi tersedia.</div>';return}

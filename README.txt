@@ -1,4 +1,4 @@
-TOKOSURVEY v1.3 — EXCEL-FIRST ANDROID PWA
+TOKOSURVEY v1.4 — EXCEL-FIRST ANDROID PWA
 ==========================================
 
 PERUBAHAN UTAMA v1.1
@@ -21,7 +21,7 @@ CARA PAKAI
 3. Beri izin lokasi dan kamera/foto.
 4. Upload BLMCEK.xlsx.
 5. Peta dan daftar toko terisi otomatis. Unduh KML/KMZ bila diperlukan.
-6. Tekan “Cari toko di sekitar saya”, izinkan akses lokasi, dan pilih radius pencarian. Daftar toko akan diurutkan dari jarak terdekat.
+6. Setelah Excel dimuat, izinkan akses lokasi. Aplikasi langsung mengurutkan toko dalam radius pencarian dari jarak terdekat; ubah radius bila perlu.
 7. Pilih toko dari daftar → Cek GPS → jika valid, Ambil Foto.
 8. Ekspor ZIP/CSV setelah survei. Gunakan “Simpan cadangan lengkap” untuk mengamankan data browser dan “Pulihkan / gabungkan cadangan” untuk memulihkan atau memindahkannya.
 

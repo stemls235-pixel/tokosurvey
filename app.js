@@ -168,9 +168,9 @@ async function handlePhotos(files,cameraCaptured=false){
   const prefix=photoCode(s);if(!prefix){toast("Kode customer tidak ditemukan. Periksa kolom KODE CUSTOMER di Excel.");return}
   for(const f of files){
     if(!f.type.startsWith("image/"))continue;
-    const stem=mode==="plain"?prefix:`${prefix}${mode}`;const optimized=await optimizePhoto(f);const ext=optimized.ext||extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
+    const stem=mode==="plain"?prefix:`${prefix}${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
     const distance=gps&&s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;
-    await addPhoto({storeId:s.id,code:prefix,storeName:s.name,seq,filename,nameMode:mode,optimized:optimized.optimized,blob:optimized.blob,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString(),cameraLens:cameraCaptured?photoLens:null});
+    await addPhoto({storeId:s.id,code:prefix,storeName:s.name,seq,filename,nameMode:mode,optimized:false,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString(),cameraLens:cameraCaptured?photoLens:null});
     seq++;saved++;
   }
   toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();
@@ -233,14 +233,14 @@ function makeCSV(photos){
 async function exportZIP(){
   if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan internet aktif.");return}
   const all=await allPhotos();if(!all.length){toast("Belum ada foto untuk diekspor.");return}
-  const selectedDate=$("exportSurveyDate").value||"all";
+  const selectedDate=$("exportSurveyDate").value||"all"; const sizeMode=$("exportPhotoSize")?.value||"compressed";
   const photos=all.filter(p=>selectedDate==="all"||localDateKey(p.capturedAt)===selectedDate);
   if(!photos.length){toast("Tidak ada foto pada tanggal tersebut.");return}
   const folderName=selectedDate==="all"?"SURVEY_SEMUA_TANGGAL":`SURVEY_${dateStamp(new Date(`${selectedDate}T12:00:00`))}`;
-  const zip=new JSZip(),root=zip.folder(folderName),usedNames=new Set(),ordered=[...photos].sort((a,b)=>String(a.capturedAt||"").localeCompare(String(b.capturedAt||""))||Number(a.seq||0)-Number(b.seq||0));
+  const zip=new JSZip(),root=zip.folder(folderName),usedNames=new Set(),ordered=[...photos].sort((a,b)=>String(a.capturedAt||"").localeCompare(String(b.capturedAt||""))||Number(a.seq||0)-Number(b.seq||0));const preset=sizeMode==="medium"?{maxSide:2000,quality:.88}:{maxSide:1600,quality:.76};
   for(let i=0;i<ordered.length;i++){
     const p=ordered[i];$("exportStatus").textContent=`Mengecilkan ukuran foto ${i+1} dari ${ordered.length}…`;
-    const optimized=p.optimized?{blob:p.blob,ext:null}:await optimizePhoto(p.blob);
+    const optimized=sizeMode==="original"?{blob:p.blob,ext:null}:await optimizePhoto(p.blob,preset.maxSide,preset.quality);
     const ext=optimized.ext||String(p.filename||"foto.jpg").split(".").pop().toLowerCase();
     const code=photoCode(p)||String(p.filename||"").match(/\d{8}/)?.[0]||"";
     const mode=["X","C","F","FF"].includes(p.nameMode)?p.nameMode:"";
@@ -253,7 +253,7 @@ async function exportZIP(){
   $("exportStatus").textContent="Menyusun ZIP…";
   const blob=await zip.generateAsync({type:"blob",compression:"STORE"},meta=>{$("exportStatus").textContent=`Menyusun ZIP… ${Math.round(meta.percent)}%`});
   download(blob,`${folderName}.zip`);
-  $("exportStatus").textContent=`ZIP siap: ${folderName}, ${photos.length} foto.`;
+  const sizeLabel=sizeMode==="original"?"ukuran asli":sizeMode==="medium"?"ukuran sedang":"ukuran kecil";$("exportStatus").textContent=`ZIP siap: ${folderName}, ${photos.length} foto (${sizeLabel}).`;
 }
 async function exportCSV(){const photos=await allPhotos();download(new Blob([makeCSV(photos)],{type:"text/csv;charset=utf-8"}),`REKAP_TOKOSURVEY_${dateStamp()}.csv`);toast("Rekap CSV diunduh.")}
 async function deleteAllPhotos(){

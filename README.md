@@ -1,4 +1,4 @@
-# TokoSurvey v1.10
+# TokoSurvey v1.11
 
 Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat lokasi toko pada peta, verifikasi GPS, ambil foto, lalu ekspor rekap dan cadangan.
 
@@ -7,7 +7,10 @@ Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat l
 - Impor data toko dari Excel atau CSV.
 - Pin peta serta ekspor KML/KMZ.
 - Kamera dan galeri dapat digunakan setelah toko dipilih; GPS opsional dan tidak ada batas jarak.
-- Tombol kamera langsung tersedia untuk KD CUST saja atau KD CUST + X, C, F, maupun FF; foto galeri memakai format tombol terakhir yang dipilih. Nomor tanpa pemisah ditambahkan bila nama akan bentrok.
+- Foto otomatis dikecilkan hingga sisi terpanjang 1.600 piksel dan disimpan sebagai JPG jika hasilnya lebih kecil.
+- Tombol kamera tersedia untuk KD CUST saja atau KD CUST + X, C, F, maupun FF; ada opsi lensa 1×/0,6×. Ketersediaan lensa 0,6× mengikuti kamera HP.
+- ZIP dapat dipilih menurut tanggal survei, menampilkan jumlah foto per tanggal, dan menaruh foto rata dalam satu folder SURVEY_tanggal.
+- Nama file memakai kode customer saja atau langsung ditambah X, C, F, maupun FF; nomor tanpa pemisah ditambahkan bila nama akan bentrok.
 - Setelah Excel dimuat, aplikasi meminta GPS dan langsung mengurutkan toko dalam radius 5–100 km dari yang paling dekat.
 - Foto banyak untuk setiap toko, disimpan lokal pada browser.
 - Ekspor ZIP foto, CSV rekap, dan cadangan lengkap.

@@ -287,7 +287,7 @@ async function renderPhotos(){
     const img=document.createElement("img");img.src=URL.createObjectURL(p.blob);img.alt=p.filename;
     const tag=document.createElement("span");tag.textContent=p.filename;
     const del=document.createElement("button");del.type="button";del.textContent="×";del.title="Hapus foto";
-    del.onclick=async()=>{if(confirm("Hapus "+p.filename+"?")){await removePhoto(p.id);await renderPhotos();renderMap();toast("Foto dihapus.")}};
+    del.onclick=async()=>{if(confirm("Hapus "+p.filename+"?")){await removePhoto(p.id);await renderPhotos();renderMap();await renderReview();toast("Foto dihapus.")}};
     d.append(img,tag,del);grid.appendChild(d);
   }
   const s=stores.find(x=>x.id===selectedId);if(s)s.photos=photos.length;

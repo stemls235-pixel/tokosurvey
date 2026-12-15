@@ -19,3 +19,5 @@
 
 /* Review progress and asset ownership colors */
 .reviewCustomer.reviewCustomerFilled{background:#e8f6ec;border-color:#9fceaa}.reviewCustomer.reviewCustomerFilled[open]{border-color:#76b88a}.reviewCustomer.reviewCustomerFilled .reviewSummaryMain{background:#e8f6ec}.reviewCustomer.reviewCustomerFilled .reviewSummaryType{color:#236a3c}.equipmentField.personalAsset{background:#555b63;border-color:#42474e;color:#fff}.equipmentField.personalAsset .countStep{background:#737b85;border-color:#626a73;color:#fff}.equipmentField.brandAsset{background:#fff0dc;border-color:#f2b35d;color:#633900}.equipmentField.brandAsset .countStep{background:#f6b24e;border-color:#e79d2e;color:#573400}
+
+.reviewCustomer:not(.reviewCustomerFilled){background:#fde8e7;border-color:#efb7b3}.reviewCustomer:not(.reviewCustomerFilled)[open]{border-color:#df8f89}.reviewCustomer:not(.reviewCustomerFilled) .reviewSummaryMain{background:#fde8e7}.reviewCustomer:not(.reviewCustomerFilled) .reviewSummaryType{color:#a23a34}

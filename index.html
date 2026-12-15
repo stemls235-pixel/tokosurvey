@@ -59,16 +59,13 @@
     <div class="sectionhead"><div><span class="eyebrow">LANGKAH 03</span><h2>Survei toko terpilih</h2></div><span id="gpsBadge" class="pill neutral">GPS opsional</span></div>
     <div class="selectedname"><h3 id="selectedName">-</h3><p id="selectedCode">Kode customer: -</p><p id="selectedCoords" class="muted"></p><p id="selectedAddress" class="muted"></p></div>
     <div class="gpsbox"><div><b>Catat lokasi GPS (opsional)</b><small id="gpsText">Foto dapat diambil atau dipilih tanpa pemeriksaan GPS dan tanpa batas jarak 50 meter.</small></div><button id="gpsBtn" class="secondary">Catat GPS</button></div>
-    <div class="lensActions"><b>Opsi lensa kamera</b><button type="button" id="lens1Btn" class="secondary activeLens" aria-pressed="true">1×</button><button type="button" id="lens06Btn" class="secondary" aria-pressed="false">0,6×</button></div>
-    <p class="hint lensHint">Jika memilih 0,6×, pilih lensa 0,6× pada layar kamera HP bila tersedia.</p>
-    <p class="hint modehint">Ambil foto sesuai nama file yang diinginkan:</p>
+    <p class="hint modehint">Pilih tombol ambil foto. Pilihan lensa 1× atau 0,6× tersedia langsung di pratinjau kamera sebelum foto diambil.</p>
     <div class="photoModeActions">
       <button type="button" class="primarybtn photoModeBtn" data-mode="plain">📷 Ambil foto KD CUST saja</button>
       <button type="button" class="secondary photoModeBtn" data-mode="X">📷 Ambil foto KD CUST + X</button>
       <button type="button" class="secondary photoModeBtn" data-mode="C">📷 Ambil foto KD CUST + C</button>
       <button type="button" class="secondary photoModeBtn" data-mode="F">📷 Ambil foto KD CUST + F</button>
       <button type="button" class="secondary photoModeBtn" data-mode="FF">📷 Ambil foto KD CUST + FF</button>
-      <input id="cameraInput" type="file" accept="image/*" capture="environment">
     </div>
     <div class="cameraActions">
       <label id="galleryLabel" class="secondary">Pilih dari Galeri<input id="galleryInput" type="file" accept="image/*" multiple></label>
@@ -98,7 +95,7 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.16 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.17 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <dialog id="clearPhotosDialog" class="confirmdialog">
@@ -113,10 +110,15 @@
   </form>
 </dialog>
 <dialog id="reviewPhotoDialog" class="photopreview"><button type="button" id="closeReviewPhoto" class="previewClose" aria-label="Tutup pratinjau">×</button><img id="reviewPhotoFull" alt=""><p id="reviewPhotoCaption"></p></dialog>
+<dialog id="cameraDialog" class="cameradialog" aria-label="Kamera survei">
+  <div class="cameraHead"><button type="button" id="closeCamera" class="previewClose" aria-label="Tutup kamera">×</button><b>Kamera survei</b><span id="cameraStatus">Membuka kamera belakang…</span></div>
+  <div class="cameraPreview"><video id="cameraVideo" autoplay playsinline muted></video></div>
+  <div class="cameraControls"><div class="cameraLensChoices"><button id="cameraLens1" type="button" class="activeLens" aria-pressed="true">1×</button><button id="cameraLens06" type="button" aria-pressed="false">0,6×</button></div><p id="cameraLensStatus" aria-live="polite">Pilih lensa sebelum mengambil foto.</p><button type="button" id="capturePhoto" class="shutter" aria-label="Ambil foto"></button></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.16"></script>
+<script src="app.js?v=1.17"></script>
 </body>
 </html>

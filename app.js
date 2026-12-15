@@ -104,7 +104,7 @@ const EQUIPMENT_FIELDS = [
   ["iceCreamPersonal", "Es krim milik pribadi"], ["iceCreamBrand", "Es krim berdasarkan brand"],
   ["chillerPersonal", "Chiller milik pribadi"], ["chillerBrand", "Chiller berdasarkan brand"]
 ];
-const PROBLEM_STORE_OPTIONS=["Tutup Permanen","Tidak Potensi","Alih Usaha"];
+const PROBLEM_STORE_OPTIONS=["Tutup Permanen","Tidak Potensi","Alih Usaha","Double Customer"];
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}

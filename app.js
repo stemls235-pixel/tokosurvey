@@ -293,7 +293,17 @@ async function renderPhotos(){
   const s=stores.find(x=>x.id===selectedId);if(s)s.photos=photos.length;
   await refreshCounts();renderList();
 }
-function reviewValues(s){return s.review||{storeType:"",freezerPersonal:0,freezerBrand:0,iceCreamPersonal:0,iceCreamBrand:0,chillerPersonal:0,chillerBrand:0}}
+const EMPTY_REVIEW={storeType:"",freezerPersonal:0,freezerBrand:0,iceCreamPersonal:0,iceCreamBrand:0,chillerPersonal:0,chillerBrand:0};
+function reviewValues(s,date=localDateKey()){return s.reviewByDate?.[date]||(date===localDateKey()&&s.review)||EMPTY_REVIEW}
+function saveReviewValue(s,date,key,value){const next={...reviewValues(s,date),[key]:value};s.reviewByDate={...(s.reviewByDate||{}),[date]:next};if(date===localDateKey())s.review=next;saveStores()}
+function renderReviewDateOptions(photos){
+  const select=$("reviewSurveyDate"),today=localDateKey(),current=select.value||today;
+  const counts=new Map();for(const p of photos){const day=localDateKey(p.capturedAt);if(day)counts.set(day,(counts.get(day)||0)+1)}
+  const days=[...new Set([today,...counts.keys()])].sort((a,b)=>b.localeCompare(a));
+  select.innerHTML=days.map(day=>`<option value="${day}">${day===today?"Hari ini · ":""}${dateLabel(day)} (${counts.get(day)||0} foto)</option>`).join("");
+  select.value=days.includes(current)?current:today;
+  return {date:select.value||today,count:counts.get(select.value||today)||0};
+}
 function categoryOrder(){
   let usage={};try{usage=JSON.parse(localStorage.getItem("tokosurvey-type-usage")||"{}")}catch{}
   const last=localStorage.getItem("tokosurvey-last-store-type")||"";
@@ -304,37 +314,41 @@ function categoryOrder(){
 }
 async function renderReview(){
   const host=$("reviewStoreList"),q=norm($("reviewSearch").value),photos=await allPhotos();host.innerHTML="";
-  const filtered=stores.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q));
-  const classified=stores.filter(s=>reviewValues(s).storeType).length,withPhotos=stores.filter(s=>photos.some(p=>p.storeId===s.id)).length;
+  const {date,count}=renderReviewDateOptions(photos),dayPhotos=photos.filter(p=>localDateKey(p.capturedAt)===date);
+  const dateStores=stores.filter(s=>dayPhotos.some(p=>p.storeId===s.id));
+  const filtered=dateStores.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q));
+  const classified=dateStores.filter(s=>reviewValues(s,date).storeType).length;
   $("reviewCount").textContent=`${filtered.length} customer`;
-  $("reviewStatus").textContent=`${classified} dari ${stores.length} customer sudah dikategorikan · ${withPhotos} customer memiliki foto.`;
-  if(!filtered.length){host.innerHTML=`<div class="empty">${stores.length?"Tidak ada customer yang cocok.":"Upload Excel daftar toko untuk mulai review."}</div>`;return}
-  const sortedTypes=categoryOrder();
+  $("reviewDateSummary").textContent=`${dateLabel(date)} · ${count} foto pada ${dateStores.length} customer.`;
+  $("reviewStatus").textContent=`${classified} dari ${dateStores.length} customer pada tanggal ini sudah dikategorikan.`;
+  if(!filtered.length){host.innerHTML=`<div class="empty">${dateStores.length?"Tidak ada customer yang cocok dengan pencarian.":`Belum ada foto survei pada ${dateLabel(date)}.`}</div>`;return}
+  const sortedTypes=categoryOrder();let cardIndex=0;
   for(const s of filtered){
-    const ps=photos.filter(p=>p.storeId===s.id).sort((a,b)=>Number(a.seq||0)-Number(b.seq||0)),review=reviewValues(s);
+    const ps=dayPhotos.filter(p=>p.storeId===s.id).sort((a,b)=>Number(a.seq||0)-Number(b.seq||0)),review=reviewValues(s,date),categoryListId=`review-categories-${cardIndex++}`;
     const details=document.createElement("details");details.className="reviewCustomer";
     const summary=document.createElement("summary");summary.className="reviewSummaryMain";
     summary.innerHTML=`<span><b>${escapeHtml(s.code||"Tanpa kode")} · ${escapeHtml(s.name)}</b><small>${ps.length} foto · <span class="reviewSummaryType">${escapeHtml(review.storeType||"Jenis toko belum dipilih")}</span></small></span>`;
     details.appendChild(summary);
     const body=document.createElement("div");body.className="reviewBody";
     const photoGrid=document.createElement("div");photoGrid.className="reviewPhotoGrid";
-    if(ps.length){for(const p of ps){const link=document.createElement("a");link.className="reviewPhotoLink";link.href=URL.createObjectURL(p.blob);link.target="_blank";link.rel="noopener";link.title="Buka foto ukuran tersimpan";link.innerHTML=`<img alt="${escapeHtml(p.filename)}"><span>${escapeHtml(p.filename)}</span>`;link.querySelector("img").src=link.href;photoGrid.appendChild(link)}}else photoGrid.innerHTML='<div class="reviewNoPhotos">Belum ada foto untuk customer ini.</div>';
+    if(ps.length){for(const p of ps){const button=document.createElement("button");button.type="button";button.className="reviewPhotoLink";button.title="Lihat foto pas di layar";button.innerHTML=`<img alt="${escapeHtml(p.filename)}"><span>${escapeHtml(p.filename)}</span>`;const imageUrl=URL.createObjectURL(p.blob);button.querySelector("img").src=imageUrl;button.addEventListener("click",()=>{const dialog=$("reviewPhotoDialog");$("reviewPhotoFull").src=imageUrl;$("reviewPhotoFull").alt=p.filename;$("reviewPhotoCaption").textContent=p.filename;dialog.showModal()});photoGrid.appendChild(button)}}else photoGrid.innerHTML='<div class="reviewNoPhotos">Belum ada foto untuk customer ini.</div>';
     body.appendChild(photoGrid);
     const typeLabel=document.createElement("label");typeLabel.className="reviewField";typeLabel.innerHTML="<span>Jenis toko</span>";
-    const select=document.createElement("select");select.className="radiusselect reviewTypeSelect";select.innerHTML='<option value="">Pilih jenis toko…</option>'+sortedTypes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");select.value=review.storeType||"";typeLabel.appendChild(select);body.appendChild(typeLabel);
+    const select=document.createElement("input");select.className="radiusselect reviewTypeSelect";select.type="search";select.setAttribute("list",categoryListId);select.placeholder="Cari atau pilih kategori…";select.value=review.storeType||"";const list=document.createElement("datalist");list.id=categoryListId;list.innerHTML=sortedTypes.map(t=>`<option value="${escapeHtml(t)}"></option>`).join("");typeLabel.append(select,list);body.appendChild(typeLabel);
     const equipment=document.createElement("div");equipment.className="equipmentGrid";
-    for(const [key,label] of EQUIPMENT_FIELDS){const wrap=document.createElement("label");wrap.className="equipmentField";wrap.innerHTML=`<span>${label}</span><input type="number" min="0" step="1" inputmode="numeric" value="${Math.max(0,Number(review[key])||0)}" aria-label="${label}">`;wrap.querySelector("input").addEventListener("change",e=>{s.review={...reviewValues(s),[key]:Math.max(0,Math.floor(Number(e.target.value)||0))};e.target.value=s.review[key];saveStores()});equipment.appendChild(wrap)}
+    for(const [key,label] of EQUIPMENT_FIELDS){const wrap=document.createElement("div");wrap.className="equipmentField";wrap.innerHTML=`<span>${label}</span><div class="equipmentCounter"><button type="button" class="countStep" aria-label="Kurangi ${label}">−</button><input type="number" min="0" step="1" inputmode="numeric" value="${Math.max(0,Number(review[key])||0)}" aria-label="${label}"><button type="button" class="countStep" aria-label="Tambah ${label}">+</button></div>`;const input=wrap.querySelector("input"),buttons=wrap.querySelectorAll("button");const save=()=>{const value=Math.max(0,Math.floor(Number(input.value)||0));input.value=value;saveReviewValue(s,date,key,value)};buttons[0].addEventListener("click",()=>{input.value=Math.max(0,(Number(input.value)||0)-1);save()});buttons[1].addEventListener("click",()=>{input.value=(Number(input.value)||0)+1;save()});input.addEventListener("change",save);equipment.appendChild(wrap)}
     body.appendChild(equipment);details.appendChild(body);host.appendChild(details);
-    select.addEventListener("change",()=>{const value=select.value,prev=reviewValues(s).storeType;s.review={...reviewValues(s),storeType:value};if(value){let usage={};try{usage=JSON.parse(localStorage.getItem("tokosurvey-type-usage")||"{}")}catch{};usage[value]={count:(usage[value]?.count||0)+(prev===value?0:1),lastUsed:Date.now()};localStorage.setItem("tokosurvey-type-usage",JSON.stringify(usage));localStorage.setItem("tokosurvey-last-store-type",value)}saveStores();renderReview()});
+    select.addEventListener("change",()=>{const value=select.value,prev=reviewValues(s,date).storeType;if(value&&!STORE_TYPES.includes(value)){toast("Pilih kategori dari daftar yang tersedia.");select.value=prev||"";return}saveReviewValue(s,date,"storeType",value);if(value){let usage={};try{usage=JSON.parse(localStorage.getItem("tokosurvey-type-usage")||"{}")}catch{};usage[value]={count:(usage[value]?.count||0)+(prev===value?0:1),lastUsed:Date.now()};localStorage.setItem("tokosurvey-type-usage",JSON.stringify(usage));localStorage.setItem("tokosurvey-last-store-type",value)}renderReview()});
   }
 }
 function makeReviewWorkbook(photos){
   const wb=XLSX.utils.book_new();
-  const customerRows=[["KODE CUSTOMER","NAMA TOKO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"JUMLAH FOTO TEREKSPOR","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS"]];
-  for(const s of stores){const r=reviewValues(s),count=photos.filter(p=>p.storeId===s.id).length;customerRows.push([s.code,s.name,r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),count,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:""])}
+  const customerRows=[["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"JUMLAH FOTO TEREKSPOR","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS"]];
+  const days=[...new Set(photos.map(p=>localDateKey(p.capturedAt)).filter(Boolean))].sort();
+  for(const date of days)for(const s of stores){const count=photos.filter(p=>p.storeId===s.id&&localDateKey(p.capturedAt)===date).length;if(!count)continue;const r=reviewValues(s,date);customerRows.push([date,s.code,s.name,r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),count,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:""])}
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(customerRows),"Review Customer");
-  const photoRows=[["KODE CUSTOMER","NAMA TOKO","NAMA FILE FOTO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"WAKTU FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)"]];
-  for(const p of photos){const s=stores.find(x=>x.id===p.storeId)||{},r=reviewValues(s);photoRows.push([s.code||p.code||"",s.name||"",p.filename||"",r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),p.capturedAt||"",p.lat??"",p.lng??"",Math.round(p.accuracy||0)])}
+  const photoRows=[["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","NAMA FILE FOTO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"WAKTU FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)"]];
+  for(const p of photos){const s=stores.find(x=>x.id===p.storeId)||{},date=localDateKey(p.capturedAt),r=reviewValues(s,date);photoRows.push([date,s.code||p.code||"",s.name||"",p.filename||"",r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),p.capturedAt||"",p.lat??"",p.lng??"",Math.round(p.accuracy||0)])}
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(photoRows),"Foto Survei");
   return XLSX.write(wb,{bookType:"xlsx",type:"array"});
 }
@@ -453,6 +467,9 @@ async function restoreAll(file){
 $("excelFile").addEventListener("change",async e=>{try{if(e.target.files[0])await importExcel(e.target.files[0])}catch(err){toast(err.message)}e.target.value=""});
 $("searchBox").addEventListener("input",renderList);
 $("reviewSearch").addEventListener("input",()=>renderReview());
+$("reviewSurveyDate").addEventListener("change",()=>renderReview());
+$("closeReviewPhoto").onclick=()=>$("reviewPhotoDialog").close();
+$("reviewPhotoDialog").addEventListener("click",e=>{if(e.target===$("reviewPhotoDialog"))$("reviewPhotoDialog").close()});
 $("nearbyBtn").onclick=findNearbyStores;$("allStoresBtn").onclick=showAllStores;
 $("nearbyRadius").addEventListener("change",()=>{if(nearbyActive){const matches=getNearbyStores();$("nearbyStatus").textContent=`${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;renderList();renderMap()}});
 $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;

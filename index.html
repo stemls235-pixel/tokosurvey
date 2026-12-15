@@ -81,6 +81,7 @@
   <section id="reviewPanel" class="panel reviewpanel">
     <div class="sectionhead"><div><span class="eyebrow">LANGKAH 04</span><h2>Review foto & identifikasi customer</h2></div><span id="reviewCount" class="pill">0 customer</span></div>
     <p class="muted">Buka customer untuk meninjau foto, memilih jenis toko, dan mengisi jumlah perangkat pendingin. Perubahan tersimpan otomatis di browser.</p>
+    <div class="surveyDateBox"><label for="reviewSurveyDate">Tanggal survei untuk review</label><select id="reviewSurveyDate" class="radiusselect"><option value="">Hari ini</option></select><p id="reviewDateSummary" class="muted" aria-live="polite"></p></div>
     <input id="reviewSearch" class="search" placeholder="Cari customer untuk direview…">
     <div id="reviewStatus" class="muted status" aria-live="polite">Upload Excel daftar toko untuk mulai review.</div>
     <div id="reviewStoreList" class="reviewStoreList"><div class="empty">Upload Excel untuk mulai.</div></div>
@@ -97,7 +98,7 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.13 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.14 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <dialog id="clearPhotosDialog" class="confirmdialog">
@@ -111,10 +112,11 @@
     <div class="dialogactions"><button type="button" id="cancelClearPhotos" class="secondary" onclick="document.getElementById('clearPhotosDialog').close()">Batal</button><button type="submit" class="primarybtn dangerbtn">Lanjut hapus</button></div>
   </form>
 </dialog>
+<dialog id="reviewPhotoDialog" class="photopreview"><button type="button" id="closeReviewPhoto" class="previewClose" aria-label="Tutup pratinjau">×</button><img id="reviewPhotoFull" alt=""><p id="reviewPhotoCaption"></p></dialog>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.13"></script>
+<script src="app.js?v=1.14"></script>
 </body>
 </html>

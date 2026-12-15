@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
-let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain", photoLens = "1", cameraStream = null, rearCameras = [];
+let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain", photoLens = "1", cameraStream = null, rearCameras = [], mainRearCameraId = null;
 const STORE_TYPES = `JARINGAN NASIONAL / Minimarket (1-2 Kasir, Cth: Indomaret/Alfamart)
 JARINGAN NASIONAL / Supermarket (3-5 Kasir, Ada daging/sayur)
 JARINGAN NASIONAL / Hypermarket (>5 Kasir, Sangat Luas)
@@ -481,17 +481,19 @@ function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(track=>t
 async function startCamera(lens){
   stopCamera();const status=$("cameraLensStatus");status.textContent="Mengaktifkan kamera…";
   const wide=rearCameras.find(d=>/(ultra.?wide|0[,.]6|0[,.]5|wide.?angle)/i.test(d.label));
-  const main=rearCameras.find(d=>/(back|rear|environment|main)/i.test(d.label)&&d!==wide)||rearCameras.find(d=>d!==wide);
-  let constraints={audio:false,video:lens==="0.6"&&wide?{deviceId:{exact:wide.deviceId}}:main?{deviceId:{exact:main.deviceId}}:{facingMode:{ideal:"environment"}}};
+  const main=rearCameras.find(d=>d.deviceId===mainRearCameraId)||rearCameras.find(d=>/(back|rear|environment|main)/i.test(d.label)&&!/(front|user|selfie)/i.test(d.label))||rearCameras.find(d=>d!==wide);
+  const alternate=rearCameras.find(d=>d!==main&&d!==wide&&/(back|rear|environment)/i.test(d.label)&&!/(front|user|selfie)/i.test(d.label));
+  const target=lens==="0.6"?(wide||alternate||main):main;
+  let constraints={audio:false,video:target?{deviceId:{exact:target.deviceId}}:{facingMode:{ideal:"environment"}}};
   try{cameraStream=await navigator.mediaDevices.getUserMedia(constraints)}catch(err){if(constraints.video.deviceId){constraints={audio:false,video:{facingMode:{ideal:"environment"}}};cameraStream=await navigator.mediaDevices.getUserMedia(constraints)}else throw err}
   $("cameraVideo").srcObject=cameraStream;await $("cameraVideo").play().catch(()=>{});
   const track=cameraStream.getVideoTracks()[0],cap=track?.getCapabilities?.()||{};
-  if(lens==="0.6"&&wide&&constraints.video.deviceId?.exact===wide.deviceId){status.textContent="Lensa 0,6× aktif. Atur tampilan, lalu tekan tombol foto.";return true}
-  if(lens==="0.6"&&cap.zoom&&cap.zoom.min<=0.6){
-    try{await track.applyConstraints({advanced:[{zoom:0.6}]});status.textContent="Zoom 0,6× diterapkan oleh kamera. Atur tampilan, lalu ambil foto.";return true}catch{}
+  if(lens==="0.6"&&target&&target!==main&&constraints.video.deviceId?.exact===target.deviceId){status.textContent=wide?"Lensa ultrawide dipilih. Atur tampilan, lalu tekan tombol foto.":"Kamera belakang alternatif dipilih. Pastikan bidang pandang tampak lebih lebar sebelum memotret.";return true}
+  if(lens==="0.6"){
+    try{await track.applyConstraints({zoom:0.6});const applied=track.getSettings?.().zoom;if(applied!==undefined&&applied<=0.61){status.textContent="Zoom 0,6× diterapkan oleh kamera. Atur tampilan, lalu ambil foto.";return true}}catch{}
   }
   if(lens==="0.6"){
-    photoLens="1";updateCameraLensButtons();status.textContent="HP/browser tidak membuka lensa ultrawide 0,6× untuk aplikasi. Kamera tetap di 1×; coba 0,6× lewat menu kamera HP jika tersedia.";
+    photoLens="1";updateCameraLensButtons();status.textContent="Android/browser hanya mengekspos lensa belakang 1× ke aplikasi. Lensa 0,6× tidak tersedia di pratinjau ini.";
     return false;
   }
   status.textContent="Lensa 1× aktif. Atur tampilan, lalu tekan tombol foto.";return true;
@@ -500,7 +502,7 @@ function updateCameraLensButtons(){for(const [id,value] of [["cameraLens1","1"],
 async function openCamera(){
   if(!navigator.mediaDevices?.getUserMedia){toast("Kamera langsung tidak tersedia. Buka TokoSurvey melalui HTTPS di Chrome Android.");return}
   const dialog=$("cameraDialog");dialog.showModal();$("cameraStatus").textContent="Membuka kamera belakang…";
-  try{rearCameras=[];await startCamera("1");rearCameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");$("cameraStatus").textContent="Kamera aktif · pilih 1× atau 0,6× sebelum memotret.";if(photoLens==="0.6")await startCamera("0.6");else{$("cameraLensStatus").textContent="Lensa 1× aktif. Pilih lensa sebelum mengambil foto.";updateCameraLensButtons()}}
+  try{rearCameras=[];await startCamera("1");mainRearCameraId=cameraStream?.getVideoTracks()[0]?.getSettings?.().deviceId||null;rearCameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");$("cameraStatus").textContent="Kamera aktif · pilih 1× atau 0,6× sebelum memotret.";if(photoLens==="0.6")await startCamera("0.6");else{$("cameraLensStatus").textContent="Lensa 1× aktif. Pilih lensa sebelum mengambil foto.";updateCameraLensButtons()}}
   catch(err){dialog.close();toast("Tidak bisa membuka kamera: "+(err.message||"izin kamera belum diberikan"))}
 }
 $("cameraLens1").onclick=async()=>{photoLens="1";updateCameraLensButtons();try{await startCamera("1")}catch(err){toast("Gagal mengubah kamera: "+err.message)}};

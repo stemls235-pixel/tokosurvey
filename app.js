@@ -346,13 +346,26 @@ async function renderReview(){
 }
 function makeReviewWorkbook(photos){
   const wb=XLSX.utils.book_new();
-  const customerRows=[["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","JENIS TOKO","TOKO BERMASALAH","PEMBENAHAN GPS",...EQUIPMENT_FIELDS.map(x=>x[1]),"JUMLAH FOTO TEREKSPOR","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS"]];
+  const assetExportFields=[["freezerPersonal","FREEZER"],["iceCreamPersonal","ES KRIM"],["chillerPersonal","CHILLER"],["freezerBrand","FREEZER"],["iceCreamBrand","ES KRIM"],["chillerBrand","CHILLER"]];
+  const code8=(s,fallback="")=>{for(const rawValue of [s?.code,fallback,s?.id,s?.name]){const raw=String(rawValue??"").trim().replace(/\.0$/,"");const match=raw.match(/(?:^|\D)(\d{8})(?:\D|$)/);if(match)return match[1];if(/^\d{1,7}$/.test(raw))return raw.padStart(8,"0")}return ""};
+  const makeGroupedSheet=(beforeHeaders,afterHeaders,rows)=>{
+    const top=[...beforeHeaders,"PRIBADI","","","BRAND","","",...afterHeaders];
+    const sub=[...beforeHeaders.map(()=>""),...assetExportFields.map(([,label])=>label),...afterHeaders.map(()=>"")];
+    const sheet=XLSX.utils.aoa_to_sheet([top,sub,...rows]);
+    const assetStart=beforeHeaders.length,assetEnd=assetStart+assetExportFields.length-1,afterStart=assetEnd+1;
+    sheet["!merges"]=[];
+    for(let col=0;col<beforeHeaders.length;col++)sheet["!merges"].push({s:{r:0,c:col},e:{r:1,c:col}});
+    sheet["!merges"].push({s:{r:0,c:assetStart},e:{r:0,c:assetStart+2}},{s:{r:0,c:assetStart+3},e:{r:0,c:assetEnd}});
+    for(let col=0;col<afterHeaders.length;col++)sheet["!merges"].push({s:{r:0,c:afterStart+col},e:{r:1,c:afterStart+col}});
+    return sheet;
+  };
+  const customerRows=[];
   const days=[...new Set(photos.map(p=>localDateKey(p.capturedAt)).filter(Boolean))].sort();
-  for(const date of days)for(const s of stores){const count=photos.filter(p=>p.storeId===s.id&&localDateKey(p.capturedAt)===date).length;if(!count)continue;const r=reviewValues(s,date);customerRows.push([date,s.code,s.name,r.storeType||"",r.problemStatus||"",r.gpsImprovement||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),count,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:""])}
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(customerRows),"Review Customer");
-  const photoRows=[["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","NAMA FILE FOTO","JENIS TOKO","TOKO BERMASALAH","PEMBENAHAN GPS",...EQUIPMENT_FIELDS.map(x=>x[1]),"WAKTU FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)"]];
-  for(const p of photos){const s=stores.find(x=>x.id===p.storeId)||{},date=localDateKey(p.capturedAt),r=reviewValues(s,date);photoRows.push([date,s.code||p.code||"",s.name||"",p.filename||"",r.storeType||"",r.problemStatus||"",r.gpsImprovement||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),p.capturedAt||"",p.lat??"",p.lng??"",Math.round(p.accuracy||0)])}
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(photoRows),"Foto Survei");
+  for(const date of days)for(const s of stores){const count=photos.filter(p=>p.storeId===s.id&&localDateKey(p.capturedAt)===date).length;if(!count)continue;const r=reviewValues(s,date);customerRows.push([date,code8(s),s.name,r.storeType||"",r.problemStatus||"",r.gpsImprovement||"",...assetExportFields.map(([key])=>Number(r[key])||0),count,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:""])}
+  XLSX.utils.book_append_sheet(wb,makeGroupedSheet(["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","JENIS TOKO","TOKO BERMASALAH","PEMBENAHAN GPS"],["JUMLAH FOTO TEREKSPOR","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS"],customerRows),"Review Customer");
+  const photoRows=[];
+  for(const p of photos){const s=stores.find(x=>x.id===p.storeId)||{},date=localDateKey(p.capturedAt),r=reviewValues(s,date);photoRows.push([date,code8(s,p.code),s.name||"",p.filename||"",r.storeType||"",r.problemStatus||"",r.gpsImprovement||"",...assetExportFields.map(([key])=>Number(r[key])||0),p.capturedAt||"",p.lat??"",p.lng??"",Math.round(p.accuracy||0)])}
+  XLSX.utils.book_append_sheet(wb,makeGroupedSheet(["TANGGAL SURVEI","KODE CUSTOMER","NAMA TOKO","NAMA FILE FOTO","JENIS TOKO","TOKO BERMASALAH","PEMBENAHAN GPS"],["WAKTU FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)"],photoRows),"Foto Survei");
   return XLSX.write(wb,{bookType:"xlsx",type:"array"});
 }
 function xmlEscape(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}

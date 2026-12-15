@@ -78,17 +78,26 @@
     <div id="photoGrid" class="photogrid"></div>
   </section>
 
+  <section id="reviewPanel" class="panel reviewpanel">
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 04</span><h2>Review foto & identifikasi customer</h2></div><span id="reviewCount" class="pill">0 customer</span></div>
+    <p class="muted">Buka customer untuk meninjau foto, memilih jenis toko, dan mengisi jumlah perangkat pendingin. Perubahan tersimpan otomatis di browser.</p>
+    <input id="reviewSearch" class="search" placeholder="Cari customer untuk direview…">
+    <div id="reviewStatus" class="muted status" aria-live="polite">Upload Excel daftar toko untuk mulai review.</div>
+    <div id="reviewStoreList" class="reviewStoreList"><div class="empty">Upload Excel untuk mulai.</div></div>
+  </section>
+
   <section class="panel exportpanel">
-    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 04</span><h2>Ekspor hasil survei</h2></div></div>
+    <div class="sectionhead"><div><span class="eyebrow">LANGKAH 05</span><h2>Ekspor hasil survei</h2></div></div>
     <p class="muted">ZIP berisi foto yang sudah diberi nama otomatis. Rekap CSV berisi seluruh toko, jumlah foto, status, koordinat, dan metadata GPS.</p>
-    <div class="surveyDateBox"><label for="exportSurveyDate">Tanggal foto untuk ZIP</label><select id="exportSurveyDate" class="radiusselect"><option value="all">Semua tanggal</option></select><p id="surveyDateCounts" class="muted" aria-live="polite">Belum ada foto tersimpan.</p></div><div class="surveyDateBox"><label for="exportPhotoSize">Ukuran foto ZIP</label><select id="exportPhotoSize" class="radiusselect"><option value="compressed">Kompres kecil · 1.600 px</option><option value="medium">Sedikit lebih besar · 2.000 px</option><option value="original">Ukuran asli</option></select><p class="muted">Foto baru disimpan agar ukuran asli tetap tersedia. Foto yang sudah tersimpan dari versi lama memakai kualitas yang saat itu tersimpan.</p></div>
+    <div class="surveyDateBox"><label for="exportSurveyDate">Tanggal foto untuk ZIP</label><select id="exportSurveyDate" class="radiusselect"><option value="all">Semua tanggal</option></select><p id="surveyDateCounts" class="muted" aria-live="polite">Belum ada foto tersimpan.</p></div>
+    <div class="surveyDateBox"><label for="exportPhotoSize">Ukuran foto ZIP</label><select id="exportPhotoSize" class="radiusselect"><option value="compressed">Kompres kecil · 1.600 px</option><option value="medium">Sedikit lebih besar · 2.000 px</option><option value="original">Ukuran asli</option></select><p class="muted">Foto baru disimpan agar ukuran asli tetap tersedia. Foto yang sudah tersimpan dari versi lama memakai kualitas yang saat itu tersimpan.</p></div>
     <div class="exportactions"><button id="exportZip" class="primarybtn">↓ Ekspor foto ZIP</button><button id="exportCsv" class="secondary">Ekspor rekap CSV</button><button id="clearPhotosBtn" class="secondary dangerbtn">Hapus semua foto tersimpan</button></div>
     <p class="hint">Gunakan setelah survei hari sebelumnya selesai diekspor agar ZIP berikutnya hanya berisi foto survei baru. Daftar toko tidak ikut dihapus.</p>
     <div class="backupactions"><button id="backupBtn" class="secondary">Simpan cadangan lengkap</button><label class="secondary filebtn">Pulihkan / gabungkan cadangan<input id="restoreFile" type="file" accept=".zip,application/zip"></label></div>
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.12 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.13 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <dialog id="clearPhotosDialog" class="confirmdialog">
@@ -106,6 +115,6 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.12"></script>
+<script src="app.js?v=1.13"></script>
 </body>
 </html>

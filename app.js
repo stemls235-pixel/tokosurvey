@@ -1,6 +1,109 @@
 const $ = id => document.getElementById(id);
 const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
 let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain", photoLens = "1";
+const STORE_TYPES = `JARINGAN NASIONAL / Minimarket (1-2 Kasir, Cth: Indomaret/Alfamart)
+JARINGAN NASIONAL / Supermarket (3-5 Kasir, Ada daging/sayur)
+JARINGAN NASIONAL / Hypermarket (>5 Kasir, Sangat Luas)
+JARINGAN NASIONAL / Perkulakan / Grosir Modern (Lotte/Indogrosir)
+JARINGAN NASIONAL / General Merchandising
+JARINGAN NASIONAL / Health & Beauty
+JARINGAN NASIONAL / Home Product Specialist
+JARINGAN NASIONAL / Covenience Store
+MTI / MTI Minimarket (1-2 Kasir)
+MTI / MTI Supermarket (3-5 Kasir)
+MTI / MTI Hypermarket (>5 Kasir)
+SPECIALTY - JASA KENDARAAN / Bengkel
+SPECIALTY - JASA DIRI / Salon & Barber Shop
+SPECIALTY - KESEHATAN / Apotek
+SPECIALTY - KESEHATAN / Toko Obat Tradisional
+SPECIALTY - KESEHATAN / Toko Jamu
+SPECIALTY - KESEHATAN / Optik
+SPECIALTY - MAKMIN KHUSUS / Toko Susu
+SPECIALTY - MAKMIN KHUSUS / Toko Buah
+SPECIALTY - MAKMIN KHUSUS / Toko Kue & Roti
+SPECIALTY - MAKMIN KHUSUS / Toko Snack Kiloan
+SPECIALTY - MAKMIN KHUSUS / Toko Frozen Food
+SPECIALTY - MAKMIN KHUSUS / Agen Air Galon
+SPECIALTY - MAKMIN KHUSUS / Liquor Shop
+SPECIALTY - NON FOOD / Toko Bahan Bangunan (Bahan bangunan dan cat)
+SPECIALTY - NON FOOD / Toko Lampu & Listrik (Lampu & kabel)
+SPECIALTY - NON FOOD / Toko Furniture / Mebel (Kursi lemari, dll)
+SPECIALTY - NON FOOD / Toko Perabot Rumah Tangga (Pecah Belah)
+SPECIALTY - NON FOOD / Toko Elektronik (TV, Kulkas, dll)
+SPECIALTY - NON FOOD / Toko Handphone & Pulsa (Hp/pulsa/aksesoris)
+SPECIALTY - NON FOOD / Toko Foto & Cuci Cetak Film (Cuci cetak foto)
+SPECIALTY - NON FOOD / Toko Kosmetik (Makeup/skincare)
+SPECIALTY - NON FOOD / Toko Mainan
+SPECIALTY - NON FOOD / Toko Musik & Sport (Gitar, bola, jersey, dll)
+SPECIALTY - NON FOOD / Toko ATK & Fotocopy
+SPECIALTY - NON FOOD / Toko Pakaian & Fashion (Baju dewasa / umum)
+SPECIALTY - NON FOOD / Toko Baju Anak & Bayi (Baju bayi / anak)
+SPECIALTY - NON FOOD / Toko Plastik & Dus (Ember, kantong plastik, dll)
+SEMBAKO - SEMI PERMANEN / Rombong
+SEMBAKO - GUDANG / Trader
+SEMBAKO - PERMANEN ECERAN / Warung Madura
+SEMBAKO - PERMANEN ECERAN / Koperasi
+SEMBAKO - PERMANEN ECERAN / Kelontong
+SEMBAKO - PERMANEN GROSIR / Grosir Swalayan
+SEMBAKO - PERMANEN GROSIR / Grosir Mix
+SEMBAKO - PERMANEN GROSIR / Grosir Makanan
+SEMBAKO - PERMANEN GROSIR / Grosir Minuman
+SEMBAKO - PERMANEN GROSIR / Grosir Non Food
+SEMBAKO - PERMANEN GROSIR / Perusahaan Besar Farmasi (PBF)
+TEMPAT MAKAN / Warung Makan
+TEMPAT MAKAN / Rumah Makan
+TEMPAT MAKAN / Kantin
+HIBURAN / Bar Dangdut
+HIBURAN / Male Spa
+FOOD DINING / Casual Restaurant
+FOOD DINING / Chinese Restaurant
+FOOD DINING / Jepang & Korea Restaurant
+FOOD DINING / Fine Dining
+FOOD DINING / Kiosk
+FOOD DINING / Café
+BAR & NIGHTLIFE / Bar & Lounge
+BAR & NIGHTLIFE / Self Service Bar
+BAR & NIGHTLIFE / Night Club
+BAR & NIGHTLIFE / Beach Club
+BAR & NIGHTLIFE / KTV Adult
+BAR & NIGHTLIFE / KTV Family
+SPORT & HEALTH / Golf Course
+SPORT & HEALTH / Bilyard
+SPORT & HEALTH / Padel
+SPORT & HEALTH / Sports Centre
+SPORT & HEALTH / Spa & Yoga
+SPORT & HEALTH / Reflexology
+ENTERTAINMENT / Game Zone
+ENTERTAINMENT / Game Centre
+ENTERTAINMENT / Bioskop
+HOSPITALITY / Resort & Villa,
+HOSPITALITY / Hotel Bintang 1 & Melati
+HOSPITALITY / Hotel Bintang 2
+HOSPITALITY / Hotel Bintang 3
+HOSPITALITY / Hotel Bintang 4
+HOSPITALITY / Hotel Bintang 5
+GEDUNG INSTITUSI / Institusi Sekolah
+GEDUNG INSTITUSI / Institusi Universitas
+GEDUNG INSTITUSI / Institusi Rumah Sakit
+GEDUNG INSTITUSI / Institusi Kantor
+GEDUNG INSTITUSI / Institusi Pabrik
+GEDUNG INSTITUSI / Institusi Bank
+GEDUNG INSTITUSI / Institusi BUMN
+GEDUNG INSTITUSI / Institusi Transportasi & Travel
+GEDUNG INSTITUSI / Institusi Airport
+GEDUNG INSTITUSI / Institusi Pelabuhan
+GEDUNG INSTITUSI / Institusi Terminal Bus
+GEDUNG INSTITUSI / Institusi SPBU
+GEDUNG INSTITUSI / Institusi Rumah Duka
+GEDUNG INSTITUSI / Institusi Catering
+ONLINE / DIGITAL / Jual ke Konsumen (Shopee/Tokped) → Output: B2C
+ONLINE / DIGITAL / Jual ke Toko Lain (Grosir Online) → Output: B2B
+ONLINE / DIGITAL / Web/App Sendiri → Output: Website / Apps`.split("\n");
+const EQUIPMENT_FIELDS = [
+  ["freezerPersonal", "Freezer milik pribadi"], ["freezerBrand", "Freezer berdasarkan brand"],
+  ["iceCreamPersonal", "Es krim milik pribadi"], ["iceCreamBrand", "Es krim berdasarkan brand"],
+  ["chillerPersonal", "Chiller milik pribadi"], ["chillerBrand", "Chiller berdasarkan brand"]
+];
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -49,9 +152,10 @@ async function importExcel(file){
   const parsed=normalizeRows(rows);
   if(!parsed.result.length)throw Error("Kolom KODE CUSTOMER/NAMA TOKO tidak ditemukan. Periksa format Excel.");
   const oldByCode=new Map(stores.map(s=>[s.id,s]));
-  stores=parsed.result.map(s=>({...s,photos:oldByCode.get(s.id)?.photos||0}));
+  stores=parsed.result.map(s=>({...s,...(oldByCode.get(s.id)||{}),...s,photos:oldByCode.get(s.id)?.photos||0}));
   saveStores();
   await refreshCounts();renderList();renderMap();
+  await renderReview();
   $("selectedPanel").hidden=true;selectedId=null;gps=null;gpsAllowed=false;
   const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;
   $("importStatus").textContent=`Berhasil membaca ${stores.length} toko. ${valid} koordinat GPS valid; ${parsed.invalidGPS} baris tanpa GPS valid; ${parsed.missingCode} baris tanpa kode customer. Pin dan KML/KMZ dibuat otomatis dari data ini.`;
@@ -173,7 +277,7 @@ async function handlePhotos(files,cameraCaptured=false){
     await addPhoto({storeId:s.id,code:prefix,storeName:s.name,seq,filename,nameMode:mode,optimized:false,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString(),cameraLens:cameraCaptured?photoLens:null});
     seq++;saved++;
   }
-  toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();
+  toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();await renderReview();
 }
 async function renderPhotos(){
   const grid=$("photoGrid");grid.innerHTML="";if(!selectedId)return;
@@ -188,6 +292,51 @@ async function renderPhotos(){
   }
   const s=stores.find(x=>x.id===selectedId);if(s)s.photos=photos.length;
   await refreshCounts();renderList();
+}
+function reviewValues(s){return s.review||{storeType:"",freezerPersonal:0,freezerBrand:0,iceCreamPersonal:0,iceCreamBrand:0,chillerPersonal:0,chillerBrand:0}}
+function categoryOrder(){
+  let usage={};try{usage=JSON.parse(localStorage.getItem("tokosurvey-type-usage")||"{}")}catch{}
+  const last=localStorage.getItem("tokosurvey-last-store-type")||"";
+  return [...STORE_TYPES].sort((a,b)=>{
+    if(a===last)return -1;if(b===last)return 1;
+    const ua=usage[a]||{},ub=usage[b]||{};return (ub.count||0)-(ua.count||0)||(ub.lastUsed||0)-(ua.lastUsed||0)||a.localeCompare(b,"id");
+  });
+}
+async function renderReview(){
+  const host=$("reviewStoreList"),q=norm($("reviewSearch").value),photos=await allPhotos();host.innerHTML="";
+  const filtered=stores.filter(s=>!q||norm(s.name).includes(q)||norm(s.code).includes(q));
+  const classified=stores.filter(s=>reviewValues(s).storeType).length,withPhotos=stores.filter(s=>photos.some(p=>p.storeId===s.id)).length;
+  $("reviewCount").textContent=`${filtered.length} customer`;
+  $("reviewStatus").textContent=`${classified} dari ${stores.length} customer sudah dikategorikan · ${withPhotos} customer memiliki foto.`;
+  if(!filtered.length){host.innerHTML=`<div class="empty">${stores.length?"Tidak ada customer yang cocok.":"Upload Excel daftar toko untuk mulai review."}</div>`;return}
+  const sortedTypes=categoryOrder();
+  for(const s of filtered){
+    const ps=photos.filter(p=>p.storeId===s.id).sort((a,b)=>Number(a.seq||0)-Number(b.seq||0)),review=reviewValues(s);
+    const details=document.createElement("details");details.className="reviewCustomer";
+    const summary=document.createElement("summary");summary.className="reviewSummaryMain";
+    summary.innerHTML=`<span><b>${escapeHtml(s.code||"Tanpa kode")} · ${escapeHtml(s.name)}</b><small>${ps.length} foto · <span class="reviewSummaryType">${escapeHtml(review.storeType||"Jenis toko belum dipilih")}</span></small></span>`;
+    details.appendChild(summary);
+    const body=document.createElement("div");body.className="reviewBody";
+    const photoGrid=document.createElement("div");photoGrid.className="reviewPhotoGrid";
+    if(ps.length){for(const p of ps){const link=document.createElement("a");link.className="reviewPhotoLink";link.href=URL.createObjectURL(p.blob);link.target="_blank";link.rel="noopener";link.title="Buka foto ukuran tersimpan";link.innerHTML=`<img alt="${escapeHtml(p.filename)}"><span>${escapeHtml(p.filename)}</span>`;link.querySelector("img").src=link.href;photoGrid.appendChild(link)}}else photoGrid.innerHTML='<div class="reviewNoPhotos">Belum ada foto untuk customer ini.</div>';
+    body.appendChild(photoGrid);
+    const typeLabel=document.createElement("label");typeLabel.className="reviewField";typeLabel.innerHTML="<span>Jenis toko</span>";
+    const select=document.createElement("select");select.className="radiusselect reviewTypeSelect";select.innerHTML='<option value="">Pilih jenis toko…</option>'+sortedTypes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");select.value=review.storeType||"";typeLabel.appendChild(select);body.appendChild(typeLabel);
+    const equipment=document.createElement("div");equipment.className="equipmentGrid";
+    for(const [key,label] of EQUIPMENT_FIELDS){const wrap=document.createElement("label");wrap.className="equipmentField";wrap.innerHTML=`<span>${label}</span><input type="number" min="0" step="1" inputmode="numeric" value="${Math.max(0,Number(review[key])||0)}" aria-label="${label}">`;wrap.querySelector("input").addEventListener("change",e=>{s.review={...reviewValues(s),[key]:Math.max(0,Math.floor(Number(e.target.value)||0))};e.target.value=s.review[key];saveStores()});equipment.appendChild(wrap)}
+    body.appendChild(equipment);details.appendChild(body);host.appendChild(details);
+    select.addEventListener("change",()=>{const value=select.value,prev=reviewValues(s).storeType;s.review={...reviewValues(s),storeType:value};if(value){let usage={};try{usage=JSON.parse(localStorage.getItem("tokosurvey-type-usage")||"{}")}catch{};usage[value]={count:(usage[value]?.count||0)+(prev===value?0:1),lastUsed:Date.now()};localStorage.setItem("tokosurvey-type-usage",JSON.stringify(usage));localStorage.setItem("tokosurvey-last-store-type",value)}saveStores();renderReview()});
+  }
+}
+function makeReviewWorkbook(photos){
+  const wb=XLSX.utils.book_new();
+  const customerRows=[["KODE CUSTOMER","NAMA TOKO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"JUMLAH FOTO TEREKSPOR","DAFTAR ASAL","ALAMAT","KECAMATAN","KELURAHAN","GPS"]];
+  for(const s of stores){const r=reviewValues(s),count=photos.filter(p=>p.storeId===s.id).length;customerRows.push([s.code,s.name,r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),count,s.origin,s.address,s.district,s.village,s.lat!==null?`${s.lat},${s.lng}`:""])}
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(customerRows),"Review Customer");
+  const photoRows=[["KODE CUSTOMER","NAMA TOKO","NAMA FILE FOTO","JENIS TOKO",...EQUIPMENT_FIELDS.map(x=>x[1]),"WAKTU FOTO","LATITUDE FOTO","LONGITUDE FOTO","AKURASI GPS (m)"]];
+  for(const p of photos){const s=stores.find(x=>x.id===p.storeId)||{},r=reviewValues(s);photoRows.push([s.code||p.code||"",s.name||"",p.filename||"",r.storeType||"",...EQUIPMENT_FIELDS.map(([key])=>Number(r[key])||0),p.capturedAt||"",p.lat??"",p.lng??"",Math.round(p.accuracy||0)])}
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(photoRows),"Foto Survei");
+  return XLSX.write(wb,{bookType:"xlsx",type:"array"});
 }
 function xmlEscape(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
 function buildKML(){
@@ -232,28 +381,33 @@ function makeCSV(photos){
 }
 async function exportZIP(){
   if(!window.JSZip){toast("Library ZIP belum termuat. Pastikan internet aktif.");return}
+  if(!window.XLSX){toast("Library Excel belum termuat. Pastikan koneksi internet aktif.");return}
   const all=await allPhotos();if(!all.length){toast("Belum ada foto untuk diekspor.");return}
-  const selectedDate=$("exportSurveyDate").value||"all"; const sizeMode=$("exportPhotoSize")?.value||"compressed";
+  const selectedDate=$("exportSurveyDate").value||"all";
+  const sizeMode=$("exportPhotoSize")?.value||"compressed";
   const photos=all.filter(p=>selectedDate==="all"||localDateKey(p.capturedAt)===selectedDate);
   if(!photos.length){toast("Tidak ada foto pada tanggal tersebut.");return}
   const folderName=selectedDate==="all"?"SURVEY_SEMUA_TANGGAL":`SURVEY_${dateStamp(new Date(`${selectedDate}T12:00:00`))}`;
-  const zip=new JSZip(),root=zip.folder(folderName),usedNames=new Set(),ordered=[...photos].sort((a,b)=>String(a.capturedAt||"").localeCompare(String(b.capturedAt||""))||Number(a.seq||0)-Number(b.seq||0));const preset=sizeMode==="medium"?{maxSide:2000,quality:.88}:{maxSide:1600,quality:.76};
+  const zip=new JSZip(),root=zip.folder(folderName),usedNames=new Set(),ordered=[...photos].sort((a,b)=>String(a.capturedAt||"").localeCompare(String(b.capturedAt||""))||Number(a.seq||0)-Number(b.seq||0));
+  const preset=sizeMode==="original"?null:sizeMode==="medium"?{maxSide:2000,quality:.88}:{maxSide:1600,quality:.76};
   for(let i=0;i<ordered.length;i++){
-    const p=ordered[i];$("exportStatus").textContent=`Mengecilkan ukuran foto ${i+1} dari ${ordered.length}…`;
-    const optimized=sizeMode==="original"?{blob:p.blob,ext:null}:await optimizePhoto(p.blob,preset.maxSide,preset.quality);
-    const ext=optimized.ext||String(p.filename||"foto.jpg").split(".").pop().toLowerCase();
+    const p=ordered[i];let output={blob:p.blob,ext:null};
+    if(preset){$("exportStatus").textContent=`Mengatur ukuran foto ${i+1} dari ${ordered.length}…`;output=await optimizePhoto(p.blob,preset.maxSide,preset.quality)}
+    const ext=output.ext||String(p.filename||"foto.jpg").split(".").pop().toLowerCase();
     const code=photoCode(p)||String(p.filename||"").match(/\d{8}/)?.[0]||"";
     const mode=["X","C","F","FF"].includes(p.nameMode)?p.nameMode:"";
     const stem=code?`${code}${mode}`:String(p.filename||"foto").replace(/\.[^.]+$/i,"").replace(/^nama-/i,"");
     let filename=`${stem}.${ext}`,n=2;
     while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(n++).padStart(2,"0")}.${ext}`}
-    usedNames.add(filename.toLowerCase());root.file(filename,optimized.blob);
+    usedNames.add(filename.toLowerCase());root.file(filename,output.blob);
   }
   root.file("REKAP_SURVEI.csv",makeCSV(photos));
+  root.file("REVIEW_SURVEI.xlsx",makeReviewWorkbook(photos));
   $("exportStatus").textContent="Menyusun ZIP…";
   const blob=await zip.generateAsync({type:"blob",compression:"STORE"},meta=>{$("exportStatus").textContent=`Menyusun ZIP… ${Math.round(meta.percent)}%`});
   download(blob,`${folderName}.zip`);
-  const sizeLabel=sizeMode==="original"?"ukuran asli":sizeMode==="medium"?"ukuran sedang":"ukuran kecil";$("exportStatus").textContent=`ZIP siap: ${folderName}, ${photos.length} foto (${sizeLabel}).`;
+  const sizeLabel=sizeMode==="original"?"ukuran asli":sizeMode==="medium"?"ukuran sedang":"ukuran kecil";
+  $("exportStatus").textContent=`ZIP siap: ${folderName}, ${photos.length} foto (${sizeLabel}).`;
 }
 async function exportCSV(){const photos=await allPhotos();download(new Blob([makeCSV(photos)],{type:"text/csv;charset=utf-8"}),`REKAP_TOKOSURVEY_${dateStamp()}.csv`);toast("Rekap CSV diunduh.")}
 async function deleteAllPhotos(){
@@ -298,6 +452,7 @@ async function restoreAll(file){
 }
 $("excelFile").addEventListener("change",async e=>{try{if(e.target.files[0])await importExcel(e.target.files[0])}catch(err){toast(err.message)}e.target.value=""});
 $("searchBox").addEventListener("input",renderList);
+$("reviewSearch").addEventListener("input",()=>renderReview());
 $("nearbyBtn").onclick=findNearbyStores;$("allStoresBtn").onclick=showAllStores;
 $("nearbyRadius").addEventListener("change",()=>{if(nearbyActive){const matches=getNearbyStores();$("nearbyStatus").textContent=`${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;renderList();renderMap()}});
 $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
@@ -317,7 +472,7 @@ $("clearPhotosForm").addEventListener("submit",async e=>{
   try{
     await clearAllPhotos();
     for(const s of stores)s.photos=0;
-    saveStores();await refreshCounts();renderList();renderMap();
+    saveStores();await refreshCounts();renderList();renderMap();await renderReview();
     if(selectedId)await renderPhotos();
     $("clearPhotosDialog").close();$("exportStatus").textContent=`Semua foto tersimpan (${photos.length}) sudah dihapus. Daftar toko tetap tersimpan.`;toast(`${photos.length} foto dihapus. Daftar toko tetap tersimpan.`);
   }catch(err){$("clearPhotoError").textContent="Gagal menghapus foto: "+err.message}
@@ -329,4 +484,4 @@ $("installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.pro
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 loadStores();
 initMap();
-refreshCounts().then(()=>{renderList();if(stores.length){renderMap();const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;$("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;if(valid>0)findNearbyStores()}});
+refreshCounts().then(()=>{renderList();renderReview();if(stores.length){renderMap();const valid=stores.filter(s=>s.lat!==null&&s.lng!==null).length;$("pinCount").textContent=valid+" pin";$("exportKml").disabled=valid===0;$("exportKmz").disabled=valid===0;if(valid>0)findNearbyStores()}});

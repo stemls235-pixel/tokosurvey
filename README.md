@@ -1,4 +1,4 @@
-# TokoSurvey v1.14
+# TokoSurvey v1.15
 
 Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat lokasi toko pada peta, verifikasi GPS, ambil foto, lalu ekspor rekap dan cadangan.
 
@@ -18,6 +18,7 @@ Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat l
 - Hapus semua foto tersimpan dengan PIN 000 dan konfirmasi tambahan; data toko tetap tersimpan.
 - Langkah review per customer menampilkan foto, menyediakan kategori jenis toko, dan menyimpan pilihan serta jumlah freezer, perangkat es krim, dan chiller milik pribadi maupun berdasarkan brand.
 - Review menampilkan customer yang difoto pada hari ini, menyediakan pilihan tanggal survei, pencarian kategori, tombol tambah/kurang perangkat, serta pratinjau foto yang menyesuaikan layar.
+- Review memiliki status Toko Bermasalah (Tutup Permanen, Tidak Potensi, Alih Usaha) dan kolom catatan Pembenahan GPS; keduanya ikut tersimpan dan masuk ke workbook ZIP.
 - Kategori yang terakhir dipilih muncul di urutan pertama; kategori yang paling sering dipakai naik ke bagian atas. Review tersimpan otomatis di perangkat dan ikut dalam cadangan lengkap.
 - ZIP menyertakan `REVIEW_SURVEI.xlsx` dengan lembar Review Customer dan Foto Survei, termasuk klasifikasi, jumlah perangkat, dan foto sesuai tanggal ekspor.
 - Pulihkan cadangan dengan menggabungkan data tanpa menggandakan foto yang sama.

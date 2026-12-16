@@ -1,6 +1,8 @@
-# TokoSurvey v1.25
+# TokoSurvey v1.26
 
 Aplikasi survei toko berbasis web untuk Android. Impor Excel/CSV BLMCEK, lihat lokasi toko pada peta, verifikasi GPS, ambil foto, lalu ekspor rekap dan cadangan.
+
+Ringkasan dashboard memisahkan jumlah toko yang difoto hari ini, belum difoto hari ini, dan toko bermasalah hari ini.
 
 ## Fitur
 

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-  <link rel="stylesheet" href="styles.css?v=1.25">
+  <link rel="stylesheet" href="styles.css?v=1.26">
 </head>
 <body>
 <header class="topbar">
@@ -28,6 +28,7 @@
     <div class="stat"><small>Total toko</small><strong id="totalCount">0</strong></div>
     <div class="stat"><small>Sudah difoto hari ini</small><strong id="doneCount">0</strong></div>
     <div class="stat"><small>Belum difoto hari ini</small><strong id="todoCount">0</strong></div>
+    <div class="stat"><small>Bermasalah hari ini</small><strong id="problemCount">0</strong></div>
   </section>
 
   <section class="panel">
@@ -96,7 +97,7 @@
     <p class="hint">Cadangan lengkap berisi daftar toko, foto, dan catatan GPS. Simpan file ZIP di tempat aman. Pemulihan menggabungkan data dan melewati foto yang sudah ada.</p>
     <div id="exportStatus" class="muted status"></div>
   </section>
-  <footer>TokoSurvey v1.25 · Data toko dan foto disimpan di browser perangkat ini.</footer>
+  <footer>TokoSurvey v1.26 · Data toko dan foto disimpan di browser perangkat ini.</footer>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <dialog id="clearPhotosDialog" class="confirmdialog">
@@ -116,6 +117,6 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="app.js?v=1.25"></script>
+<script src="app.js?v=1.26"></script>
 </body>
 </html>

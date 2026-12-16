@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const DB_NAME = "tokosurvey-db", DB_VERSION = 1;
-let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain", photoLens = "1", cameraStream = null, rearCameras = [], mainRearCameraId = null;
+let stores = [], selectedId = null, gps = null, gpsAllowed = false, userLocation = null, nearbyActive = false, map = null, markerLayer = null, markers = new Map(), userMarker = null, deferredInstall = null, photoNameMode = "plain";
 const STORE_TYPES = `JARINGAN NASIONAL / Minimarket (1-2 Kasir, Cth: Indomaret/Alfamart)
 JARINGAN NASIONAL / Supermarket (3-5 Kasir, Ada daging/sayur)
 JARINGAN NASIONAL / Hypermarket (>5 Kasir, Sangat Luas)
@@ -237,7 +237,7 @@ async function selectStore(id,fromMap=false){
   if(s.lat!==null&&s.lng!==null&&map){map.setView([s.lat,s.lng],17);const m=markers.get(s.id);if(m)m.openPopup()}
   $("selectedPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function setCaptureEnabled(enabled){$("galleryInput").disabled=!enabled;$("galleryLabel").classList.toggle("disabled",!enabled);document.querySelectorAll(".photoModeBtn").forEach(b=>b.disabled=!enabled)}
+function setCaptureEnabled(enabled){$("cameraInput").disabled=!enabled;$("galleryInput").disabled=!enabled;$("galleryLabel").classList.toggle("disabled",!enabled);document.querySelectorAll(".photoModeBtn").forEach(b=>b.disabled=!enabled)}
 function distanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180;const dLat=rad(c-a),dLon=rad(d-b);const x=Math.sin(dLat/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function checkGPS(){
   const s=stores.find(x=>x.id===selectedId);if(!s)return;
@@ -275,7 +275,7 @@ async function handlePhotos(files,cameraCaptured=false){
     if(!f.type.startsWith("image/"))continue;
     const stem=mode==="plain"?prefix:`${prefix}${mode}`;const ext=extFromFile(f);let filename=`${stem}.${ext}`;let duplicate=2;while(usedNames.has(filename.toLowerCase())){filename=`${stem}${String(duplicate).padStart(2,"0")}.${ext}`;duplicate++}usedNames.add(filename.toLowerCase());
     const distance=gps&&s.lat!==null&&s.lng!==null?distanceMeters(s.lat,s.lng,gps.lat,gps.lng):null;
-    await addPhoto({storeId:s.id,code:prefix,storeName:s.name,seq,filename,nameMode:mode,optimized:false,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString(),cameraLens:cameraCaptured?photoLens:null});
+    await addPhoto({storeId:s.id,code:prefix,storeName:s.name,seq,filename,nameMode:mode,optimized:false,blob:f,lat:gps?.lat??null,lng:gps?.lng??null,accuracy:gps?.accuracy??null,distance,capturedAt:new Date().toISOString(),cameraLens:cameraCaptured?"native":null});
     seq++;saved++;
   }
   toast(`${saved} foto berhasil disimpan untuk ${s.name}.`);await renderPhotos();renderMap();await renderReview();
@@ -489,39 +489,8 @@ $("reviewPhotoDialog").addEventListener("click",e=>{if(e.target===$("reviewPhoto
 $("nearbyBtn").onclick=findNearbyStores;$("allStoresBtn").onclick=showAllStores;
 $("nearbyRadius").addEventListener("change",()=>{if(nearbyActive){const matches=getNearbyStores();$("nearbyStatus").textContent=`${matches.length} toko berkoordinat valid dalam radius ${$("nearbyRadius").value} km, diurutkan dari yang terdekat.`;renderList();renderMap()}});
 $("gpsBtn").onclick=checkGPS;$("refreshGps").onclick=checkGPS;
-document.querySelectorAll(".photoModeBtn").forEach(button=>button.addEventListener("click",async()=>{photoNameMode=button.dataset.mode;document.querySelectorAll(".photoModeBtn").forEach(b=>{b.classList.toggle("primarybtn",b===button);b.classList.toggle("secondary",b!==button);b.setAttribute("aria-pressed",b===button?"true":"false")});await openCamera()}));
-function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null}$("cameraVideo").srcObject=null}
-async function startCamera(lens){
-  stopCamera();const status=$("cameraLensStatus");status.textContent="Mengaktifkan kamera…";
-  const wide=rearCameras.find(d=>/(ultra.?wide|0[,.]6|0[,.]5|wide.?angle)/i.test(d.label));
-  const main=rearCameras.find(d=>d.deviceId===mainRearCameraId)||rearCameras.find(d=>/(back|rear|environment|main)/i.test(d.label)&&!/(front|user|selfie)/i.test(d.label))||rearCameras.find(d=>d!==wide);
-  const alternate=rearCameras.find(d=>d!==main&&d!==wide&&/(back|rear|environment)/i.test(d.label)&&!/(front|user|selfie)/i.test(d.label));
-  const target=lens==="0.6"?(wide||alternate||main):main;
-  let constraints={audio:false,video:target?{deviceId:{exact:target.deviceId}}:{facingMode:{ideal:"environment"}}};
-  try{cameraStream=await navigator.mediaDevices.getUserMedia(constraints)}catch(err){if(constraints.video.deviceId){constraints={audio:false,video:{facingMode:{ideal:"environment"}}};cameraStream=await navigator.mediaDevices.getUserMedia(constraints)}else throw err}
-  $("cameraVideo").srcObject=cameraStream;await $("cameraVideo").play().catch(()=>{});
-  const track=cameraStream.getVideoTracks()[0],cap=track?.getCapabilities?.()||{};
-  if(lens==="0.6"&&target&&target!==main&&constraints.video.deviceId?.exact===target.deviceId){status.textContent=wide?"Lensa ultrawide dipilih. Atur tampilan, lalu tekan tombol foto.":"Kamera belakang alternatif dipilih. Pastikan bidang pandang tampak lebih lebar sebelum memotret.";return true}
-  if(lens==="0.6"){
-    try{await track.applyConstraints({zoom:0.6});const applied=track.getSettings?.().zoom;if(applied!==undefined&&applied<=0.61){status.textContent="Zoom 0,6× diterapkan oleh kamera. Atur tampilan, lalu ambil foto.";return true}}catch{}
-  }
-  if(lens==="0.6"){
-    photoLens="1";updateCameraLensButtons();status.textContent="Android/browser hanya mengekspos lensa belakang 1× ke aplikasi. Lensa 0,6× tidak tersedia di pratinjau ini.";
-    return false;
-  }
-  status.textContent="Lensa 1× aktif. Atur tampilan, lalu tekan tombol foto.";return true;
-}
-function updateCameraLensButtons(){for(const [id,value] of [["cameraLens1","1"],["cameraLens06","0.6"]]){const b=$(id);b.classList.toggle("activeLens",photoLens===value);b.setAttribute("aria-pressed",photoLens===value?"true":"false")}}
-async function openCamera(){
-  if(!navigator.mediaDevices?.getUserMedia){toast("Kamera langsung tidak tersedia. Buka TokoSurvey melalui HTTPS di Chrome Android.");return}
-  const dialog=$("cameraDialog");dialog.showModal();$("cameraStatus").textContent="Membuka kamera belakang…";
-  try{rearCameras=[];await startCamera("1");mainRearCameraId=cameraStream?.getVideoTracks()[0]?.getSettings?.().deviceId||null;rearCameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");$("cameraStatus").textContent="Kamera aktif · pilih 1× atau 0,6× sebelum memotret.";if(photoLens==="0.6")await startCamera("0.6");else{$("cameraLensStatus").textContent="Lensa 1× aktif. Pilih lensa sebelum mengambil foto.";updateCameraLensButtons()}}
-  catch(err){dialog.close();toast("Tidak bisa membuka kamera: "+(err.message||"izin kamera belum diberikan"))}
-}
-$("cameraLens1").onclick=async()=>{photoLens="1";updateCameraLensButtons();try{await startCamera("1")}catch(err){toast("Gagal mengubah kamera: "+err.message)}};
-$("cameraLens06").onclick=async()=>{photoLens="0.6";updateCameraLensButtons();try{await startCamera("0.6")}catch(err){photoLens="1";updateCameraLensButtons();$("cameraLensStatus").textContent="Gagal membuka lensa 0,6×. Kamera tetap di 1×.";toast("Lensa 0,6× tidak dapat dibuka: "+err.message)}};
-$("capturePhoto").onclick=async()=>{const video=$("cameraVideo");if(!cameraStream||!video.videoWidth){toast("Tunggu pratinjau kamera siap.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.94));if(!blob){toast("Gagal mengambil foto.");return}const file=new File([blob],`camera-${Date.now()}.jpg`,{type:"image/jpeg",lastModified:Date.now()});$("cameraDialog").close();try{await handlePhotos([file],true)}catch(err){toast("Gagal menyimpan foto: "+err.message)}};
-$("closeCamera").onclick=()=>$("cameraDialog").close();$("cameraDialog").addEventListener("close",stopCamera);$("cameraDialog").addEventListener("click",e=>{if(e.target===$("cameraDialog"))$("cameraDialog").close()});
+document.querySelectorAll(".photoModeBtn").forEach(button=>button.addEventListener("click",()=>{photoNameMode=button.dataset.mode;document.querySelectorAll(".photoModeBtn").forEach(b=>{b.classList.toggle("primarybtn",b===button);b.classList.toggle("secondary",b!==button);b.setAttribute("aria-pressed",b===button?"true":"false")});$("cameraInput").click()}));
+$("cameraInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files],true)}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("galleryInput").addEventListener("change",async e=>{try{if(e.target.files?.length)await handlePhotos([...e.target.files])}catch(err){toast("Gagal menyimpan foto: "+err.message)}e.target.value=""});
 $("exportKml").onclick=exportKML;$("exportKmz").onclick=exportKMZ;$("exportZip").onclick=exportZIP;$("exportCsv").onclick=exportCSV;
 $("clearPhotosBtn").onclick=()=>deleteAllPhotos().catch(err=>toast("Gagal membaca foto: "+err.message));

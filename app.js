@@ -225,7 +225,9 @@ async function refreshCounts(){
   for(const s of stores)s.photos=photos.filter(p=>p.storeId===s.id).length;
   renderSurveyDatePanel(photos);
   saveStores();
-  $("totalCount").textContent=stores.length;$("doneCount").textContent=stores.filter(s=>s.photos>0).length;$("todoCount").textContent=stores.filter(s=>s.photos===0).length;
+  const today=localDateKey(),todayStoreIds=new Set(photos.filter(p=>localDateKey(p.capturedAt)===today).map(p=>p.storeId));
+  const doneToday=stores.filter(s=>todayStoreIds.has(s.id)).length;
+  $("totalCount").textContent=stores.length;$("doneCount").textContent=doneToday;$("todoCount").textContent=Math.max(0,stores.length-doneToday);
 }
 async function selectStore(id,fromMap=false){
   selectedId=id;gps=null;gpsAllowed=false;const s=stores.find(x=>x.id===id);if(!s)return;
